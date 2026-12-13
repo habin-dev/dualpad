@@ -78,6 +78,19 @@ public class CommandTests
     }
 
     [Fact]
+    public void TimedKeyframesDoNotBurstAfterIdle()
+    {
+        // n_forced*gop would force every frame after the screen sat still (dup_frames=0 sends nothing meanwhile);
+        // counting from the previous forced keyframe gives one keyframe when the picture moves again.
+        var src = new DdaGrabSource();
+        var o = new HostOptions { FrameRate = 60, GopSeconds = 2 }.Normalize();
+        var run = FfmpegCommand.Build(src, src.Candidates(VideoCodec.Hevc)[0], o, probe: false);
+        var expr = run[run.IndexOf("-force_key_frames") + 1];
+        Assert.Equal("expr:if(isnan(prev_forced_t),1,gte(t,prev_forced_t+2))", expr);
+        Assert.DoesNotContain("n_forced", expr);
+    }
+
+    [Fact]
     public void EncoderPriorityOrder()
     {
         var src = new DdaGrabSource();
