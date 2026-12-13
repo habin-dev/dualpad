@@ -78,6 +78,7 @@ internal sealed class TrayContext : ApplicationContext
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("새 버전 확인", null, (_, _) => CheckForUpdate(manual: true));
         menu.Items.Add($"DualPad 정보 (버전 {ShortVersion})", null, (_, _) => ShowAbout());
+        menu.Items.Add("후원하기…", null, (_, _) => OpenUrl(DonateUrl));
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("종료", null, (_, _) => ExitThread());
         menu.Opening += (_, _) =>
@@ -454,6 +455,9 @@ internal sealed class TrayContext : ApplicationContext
     {
         if (_updates.Available is { } u) OpenUrl(u.PageUrl);
     }
+
+    // README "후원" section; the anchor is percent-encoded so every browser opens it.
+    private static string DonateUrl => $"https://github.com/{UpdateChecker.Repository}#{Uri.EscapeDataString("후원")}";
 
     private void ShowAbout()
     {
