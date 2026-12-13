@@ -71,7 +71,8 @@ public sealed class EncoderSelector
     {
         var all = _source.Candidates(codec);
         IEnumerable<EncoderProfile> list = all;
-        if (Ffmpeg != null) list = list.Where(p => Ffmpeg.Encoders.Contains(p.EncoderName));
+        if (Ffmpeg != null)
+            list = list.Where(p => Ffmpeg.Encoders.Contains(p.EncoderName) && (p.NeedsFilter == null || Ffmpeg.Filters.Contains(p.NeedsFilter)));
         if (!string.Equals(_options.Encoder, "auto", StringComparison.OrdinalIgnoreCase))
         {
             var forced = list.Where(p => string.Equals(p.EncoderName, _options.Encoder, StringComparison.OrdinalIgnoreCase)).ToList();

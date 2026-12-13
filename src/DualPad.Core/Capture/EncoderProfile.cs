@@ -13,9 +13,12 @@ public enum EncoderVendor
 
 /// <summary>
 /// One concrete way of encoding: an ffmpeg encoder plus the filter chain that feeds it from the capture source.
-/// The same encoder can appear twice: once fed GPU frames directly, once via hwdownload (slower, more compatible).
+/// The same encoder can appear several times: fed GPU frames directly, converted to NV12 on the GPU and then
+/// downloaded, or downloaded as BGRA and converted on the CPU (slowest, most compatible).
+/// <paramref name="NeedsFilter"/>: an ffmpeg filter the chain uses beyond the source's own; profiles whose filter
+/// the ffmpeg build lacks are skipped instead of probed.
 /// </summary>
-public sealed record EncoderProfile(string Id, string EncoderName, VideoCodec Codec, EncoderVendor Vendor, string? Filter)
+public sealed record EncoderProfile(string Id, string EncoderName, VideoCodec Codec, EncoderVendor Vendor, string? Filter, string? NeedsFilter = null)
 {
     public override string ToString() => Id;
 }

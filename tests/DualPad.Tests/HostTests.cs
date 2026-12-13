@@ -64,9 +64,9 @@ public class CommandTests
     public void EncoderPriorityOrder()
     {
         var src = new DdaGrabSource();
-        Assert.Equal(new[] { "hevc_nvenc", "hevc_nvenc/dl", "hevc_amf", "hevc_amf/dl", "hevc_qsv", "hevc_qsv/dl" },
+        Assert.Equal(new[] { "hevc_nvenc", "hevc_nvenc/nv12", "hevc_nvenc/dl", "hevc_amf", "hevc_amf/nv12", "hevc_amf/dl", "hevc_qsv", "hevc_qsv/nv12", "hevc_qsv/dl" },
             src.Candidates(VideoCodec.Hevc).Select(c => c.Id));
-        Assert.Equal(new[] { "h264_nvenc", "h264_nvenc/dl", "h264_amf", "h264_amf/dl", "h264_qsv", "h264_qsv/dl", "libx264", "libopenh264" },
+        Assert.Equal(new[] { "h264_nvenc", "h264_nvenc/nv12", "h264_nvenc/dl", "h264_amf", "h264_amf/nv12", "h264_amf/dl", "h264_qsv", "h264_qsv/nv12", "h264_qsv/dl", "libx264", "libopenh264" },
             src.Candidates(VideoCodec.H264).Select(c => c.Id));
     }
 
@@ -199,6 +199,12 @@ public class CaptureUnavailableTests
         Assert.Contains(hevc, p => p.Vendor == EncoderVendor.Nvenc);
         Assert.Contains(hevc, p => p.Vendor == EncoderVendor.Qsv);
         Assert.Contains(sel.CandidatesFor(VideoCodec.H264), p => p.Vendor == EncoderVendor.Software);
+
+        // The GPU NV12 conversion is only tried when the ffmpeg build has scale_d3d11.
+        Assert.DoesNotContain(hevc, p => p.Id == "hevc_qsv/nv12");
+        sel.Ffmpeg = new FfmpegInfo { Path = "ffmpeg", Encoders = all, Filters = new HashSet<string> { "ddagrab", "scale_d3d11" } };
+        Assert.Equal(new[] { "hevc_nvenc", "hevc_nvenc/nv12", "hevc_nvenc/dl", "hevc_qsv", "hevc_qsv/nv12", "hevc_qsv/dl" },
+            sel.CandidatesFor(VideoCodec.Hevc).Select(p => p.Id));
 
         // Unknown adapters (empty registry read): probe everything as before.
         sel.InstalledVendors = null;

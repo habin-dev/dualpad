@@ -74,6 +74,8 @@ $ffVersion = (& "$stage\ffmpeg.exe" -hide_banner -version | Select-Object -First
 Write-Host "ffmpeg: $ffVersion"
 $filters = & "$stage\ffmpeg.exe" -hide_banner -filters 2>$null
 if (-not ($filters -match '\bddagrab\b')) { throw 'the bundled ffmpeg has no ddagrab filter' }
+# GPU BGRA->NV12 conversion for the "/nv12" encoder profiles (optional: without it the app falls back to "/dl").
+if (-not ($filters -match '\bscale_d3d11\b')) { Write-Warning 'the bundled ffmpeg has no scale_d3d11 filter: GPU NV12 conversion unavailable' }
 $encoders = & "$stage\ffmpeg.exe" -hide_banner -encoders 2>$null
 foreach ($e in 'h264_nvenc', 'hevc_nvenc', 'h264_amf', 'hevc_amf', 'h264_qsv', 'hevc_qsv', 'libopenh264') {
     if (-not ($encoders -match "\b$e\b")) { throw "the bundled ffmpeg has no $e encoder" }
