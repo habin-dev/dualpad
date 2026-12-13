@@ -6,10 +6,12 @@ CI가 설치 파일과 함께 릴리스를 만듭니다 ([개발 문서](docs/GU
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-14
+
 ### 추가
 - **영어 UI**: 트레이 메뉴, 설정·연결·승인 창, 알림이 Windows 표시 언어를 따름 (한국어가 아니면 영어).
   설정 창의 **언어**(자동/한국어/English)로 고정 가능. iPad의 설정 페이지와 디스플레이 앱은 iPad 언어를 따름
-- **영어 README**: 저장소 첫 화면(README.md)이 영어, 한국어는 [README.ko.md](README.ko.md). 보안 안내(SECURITY.md), 이슈 양식, 릴리스 설명도 영어를 함께 씀.
+- **영어 README**: 저장소 첫 화면(README.md)이 영어, 한국어는 [README.ko.md](https://github.com/habin-dev/dualpad/blob/main/README.ko.md). 보안 안내(SECURITY.md), 이슈 양식, 릴리스 설명도 영어를 함께 씀.
   트레이 **후원하기…**는 앱 언어에 맞는 README의 후원 안내를 엶
 - **연결 후 안내**: iPad가 처음 연결되면 연결 창이 다음 단계(트레이 아이콘 위치, 디스플레이 배치, 터치·펜슬 조작, 설정 여는 법)를 보여 줌.
   연결 전에는 ffmpeg 문제와 가상 모니터 드라이버가 없는 경우를 미리 알림
