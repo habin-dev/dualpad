@@ -43,24 +43,24 @@ internal sealed class TrayContext : ApplicationContext
         _log = rt.Loggers.CreateLogger("Tray");
 
         var menu = new ContextMenuStrip();
-        _statusItem = new ToolStripMenuItem("시작 중…") { Enabled = false };
+        _statusItem = new ToolStripMenuItem(L.T("시작 중…", "Starting…")) { Enabled = false };
         menu.Items.Add(_statusItem);
         _updateItem = new ToolStripMenuItem("", null, (_, _) => OpenUpdate()) { Visible = false, Font = new Font(menu.Font, FontStyle.Bold) };
         menu.Items.Add(_updateItem);
         menu.Items.Add(new ToolStripSeparator());
-        var settingsItem = new ToolStripMenuItem("설정…", null, (_, _) => ShowSettings()) { Font = new Font(menu.Font, FontStyle.Bold) };
+        var settingsItem = new ToolStripMenuItem(L.T("설정…", "Settings…"), null, (_, _) => ShowSettings()) { Font = new Font(menu.Font, FontStyle.Bold) };
         menu.Items.Add(settingsItem);
-        menu.Items.Add("iPad 연결하기…", null, (_, _) => ShowConnect());
-        _urlsMenu = new ToolStripMenuItem("iPad 접속 주소 (클릭하면 복사)");
+        menu.Items.Add(L.T("iPad 연결하기…", "Connect an iPad…"), null, (_, _) => ShowConnect());
+        _urlsMenu = new ToolStripMenuItem(L.T("iPad 접속 주소 (클릭하면 복사)", "iPad addresses (click to copy)"));
         menu.Items.Add(_urlsMenu);
-        _displayMenu = new ToolStripMenuItem("캡처할 모니터");
+        _displayMenu = new ToolStripMenuItem(L.T("캡처할 모니터", "Monitor to capture"));
         menu.Items.Add(_displayMenu);
-        _addResolutionItem = new ToolStripMenuItem("iPad 해상도를 가상 모니터에 추가…", null, (_, _) =>
+        _addResolutionItem = new ToolStripMenuItem(L.T("iPad 해상도를 가상 모니터에 추가…", "Add the iPad resolution to the virtual monitor…"), null, (_, _) =>
         {
             if (_rt.Displays.ClientResolution is { } r) OfferResolution(r.Width, r.Height, asked: true);
         }) { Visible = false };
         menu.Items.Add(_addResolutionItem);
-        _inputItem = new ToolStripMenuItem("iPad 터치로 PC 조작") { CheckOnClick = true, Checked = rt.Options.AllowInput };
+        _inputItem = new ToolStripMenuItem(L.T("iPad 터치로 PC 조작", "Control the PC with iPad touch")) { CheckOnClick = true, Checked = rt.Options.AllowInput };
         _inputItem.Click += (_, _) =>
         {
             rt.Options.AllowInput = _inputItem.Checked;
@@ -68,22 +68,22 @@ internal sealed class TrayContext : ApplicationContext
             SaveOptions();
         };
         menu.Items.Add(_inputItem);
-        menu.Items.Add("이 PC에서 설정 페이지 열기", null, (_, _) => OpenUrl($"http://localhost:{rt.Options.HttpPort}/setup"));
+        menu.Items.Add(L.T("이 PC에서 설정 페이지 열기", "Open the setup page on this PC"), null, (_, _) => OpenUrl($"http://localhost:{rt.Options.HttpPort}/setup"));
         menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add("캡처 다시 시작", null, (_, _) => rt.Supervisor.RequestRestart("tray menu", reprobeEncoders: true));
-        menu.Items.Add("상태 보기 (JSON)", null, (_, _) => OpenUrl($"http://localhost:{rt.Options.HttpPort}/api/status"));
-        menu.Items.Add("로그 폴더 열기", null, (_, _) => OpenPath(rt.Paths.LogDir));
-        menu.Items.Add("진단 정보 저장 (바탕화면에 zip)", null, (_, _) => SaveDiagnostics());
-        menu.Items.Add("설정 파일 직접 열기 (고급, 변경 후 재실행)", null, (_, _) => OpenPath(rt.Paths.ConfigFile));
+        menu.Items.Add(L.T("캡처 다시 시작", "Restart capture"), null, (_, _) => rt.Supervisor.RequestRestart("tray menu", reprobeEncoders: true));
+        menu.Items.Add(L.T("상태 보기 (JSON)", "Show status (JSON)"), null, (_, _) => OpenUrl($"http://localhost:{rt.Options.HttpPort}/api/status"));
+        menu.Items.Add(L.T("로그 폴더 열기", "Open the log folder"), null, (_, _) => OpenPath(rt.Paths.LogDir));
+        menu.Items.Add(L.T("진단 정보 저장 (바탕화면에 zip)", "Save diagnostics (zip on the desktop)"), null, (_, _) => SaveDiagnostics());
+        menu.Items.Add(L.T("설정 파일 직접 열기 (고급, 변경 후 재실행)", "Edit the settings file (advanced, restart after changes)"), null, (_, _) => OpenPath(rt.Paths.ConfigFile));
         menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add("새 버전 확인", null, (_, _) => CheckForUpdate(manual: true));
-        menu.Items.Add($"DualPad 정보 (버전 {ShortVersion})", null, (_, _) => ShowAbout());
-        menu.Items.Add("후원하기…", null, (_, _) => OpenUrl(DonateUrl));
+        menu.Items.Add(L.T("새 버전 확인", "Check for updates"), null, (_, _) => CheckForUpdate(manual: true));
+        menu.Items.Add(L.T($"DualPad 정보 (버전 {ShortVersion})", $"About DualPad (version {ShortVersion})"), null, (_, _) => ShowAbout());
+        menu.Items.Add(L.T("후원하기…", "Donate…"), null, (_, _) => OpenUrl(DonateUrl));
         menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add("종료", null, (_, _) => ExitThread());
+        menu.Items.Add(L.T("종료", "Exit"), null, (_, _) => ExitThread());
         menu.Opening += (_, _) =>
         {
-            _addResolutionItem.Visible = _rt.Displays.ResolutionWarning?.Contains("모드가 없습니다") == true;
+            _addResolutionItem.Visible = _rt.Displays.ModeMissing;
             RefreshMenu();
         };
 
@@ -136,12 +136,14 @@ internal sealed class TrayContext : ApplicationContext
             // First run (no iPad allowed yet): open the QR window so setup starts right away.
             if (!_quietStart && _rt.Pairing.Devices.Count == 0 && _rt.Options.RequireApproval) ShowConnect();
             else if (!_quietStart)
-                Balloon(5000, "DualPad 실행 중", "iPad에서 DualPad 앱을 열면 보조 모니터가 켜집니다.", ToolTipIcon.Info);
+                Balloon(5000, L.T("DualPad 실행 중", "DualPad is running"),
+                    L.T("iPad에서 DualPad 앱을 열면 보조 모니터가 켜집니다.", "Open the DualPad app on the iPad to turn on the second monitor."), ToolTipIcon.Info);
         }
         catch (Exception ex)
         {
             _log.LogCritical(ex, "Startup failed");
-            MessageBox.Show($"DualPad를 시작할 수 없습니다.\n\n{ex.Message}\n\n로그: {_rt.Paths.LogDir}", "DualPad",
+            MessageBox.Show(L.T($"DualPad를 시작할 수 없습니다.\n\n{ex.Message}\n\n로그: {_rt.Paths.LogDir}",
+                $"DualPad could not start.\n\n{ex.Message}\n\nLog: {_rt.Paths.LogDir}"), "DualPad",
                 MessageBoxButtons.OK, MessageBoxIcon.Error);
             ExitThread();
         }
@@ -156,27 +158,27 @@ internal sealed class TrayContext : ApplicationContext
         if (_rt.FfmpegProblem != null)
         {
             color = Color.Firebrick;
-            text = "ffmpeg 문제";
+            text = L.T("ffmpeg 문제", "ffmpeg problem");
             if (_lastProblemShown != _rt.FfmpegProblem)
             {
                 _lastProblemShown = _rt.FfmpegProblem;
-                Balloon(10000, "DualPad: ffmpeg 문제", _rt.FfmpegProblem, ToolTipIcon.Error);
+                Balloon(10000, L.T("DualPad: ffmpeg 문제", "DualPad: ffmpeg problem"), _rt.FfmpegProblem, ToolTipIcon.Error);
             }
         }
         else
         {
             (color, text) = s.State switch
             {
-                PipelineState.Streaming => (Color.LimeGreen, $"전송 중 · {clients}대"),
-                PipelineState.Starting or PipelineState.Probing => (Color.Gold, "캡처 시작 중"),
-                PipelineState.Backoff or PipelineState.Error => (Color.OrangeRed, "복구 중"),
-                PipelineState.CaptureBlocked => (Color.SlateGray, "캡처 대기 (잠금 화면 등)"),
-                _ => (Color.Empty, clients > 0 ? $"대기 · {clients}대" : "대기 중 (iPad 미연결)"),
+                PipelineState.Streaming => (Color.LimeGreen, L.T($"전송 중 · {clients}대", $"Streaming · {IPads(clients)}")),
+                PipelineState.Starting or PipelineState.Probing => (Color.Gold, L.T("캡처 시작 중", "Starting capture")),
+                PipelineState.Backoff or PipelineState.Error => (Color.OrangeRed, L.T("복구 중", "Recovering")),
+                PipelineState.CaptureBlocked => (Color.SlateGray, L.T("캡처 대기 (잠금 화면 등)", "Capture paused (lock screen etc.)")),
+                _ => (Color.Empty, clients > 0 ? L.T($"대기 · {clients}대", $"Idle · {IPads(clients)}") : L.T("대기 중 (iPad 미연결)", "Idle (no iPad connected)")),
             };
         }
         var rw = _rt.Displays.ResolutionWarning;
         if (rw != null && rw != _lastResolutionWarningShown && clients > 0)
-            Balloon(8000, "DualPad: 해상도", rw, ToolTipIcon.Warning);
+            Balloon(8000, L.T("DualPad: 해상도", "DualPad: resolution"), rw, ToolTipIcon.Warning);
         _lastResolutionWarningShown = rw;
         _icon.Icon = IconFor(color);
         var tip = $"DualPad — {text}";
@@ -217,17 +219,19 @@ internal sealed class TrayContext : ApplicationContext
         var (fps, bps) = _rt.Hub.Rates();
         var o = _rt.Options;
         var line = s.State == PipelineState.Streaming
-            ? $"현재: {s.CurrentProfile?.Id} · {fps:0} fps · {bps / 1e6:0.0} Mbit/s · iPad {_rt.Hub.ClientCount}대"
-            : "현재: " + s.State switch
+            ? L.T($"현재: {s.CurrentProfile?.Id} · {fps:0} fps · {bps / 1e6:0.0} Mbit/s · iPad {_rt.Hub.ClientCount}대",
+                $"Now: {s.CurrentProfile?.Id} · {fps:0} fps · {bps / 1e6:0.0} Mbit/s · {IPads(_rt.Hub.ClientCount)}")
+            : L.T("현재: ", "Now: ") + s.State switch
             {
-                PipelineState.Idle => "대기 중 (iPad 앱을 열면 켜집니다)",
-                PipelineState.Starting or PipelineState.Probing => "캡처 시작 중",
-                PipelineState.Backoff or PipelineState.Error => "복구 중",
-                PipelineState.CaptureBlocked => "캡처 대기 (잠금 화면 등)",
-                PipelineState.NoFfmpeg => "ffmpeg를 찾을 수 없음",
+                PipelineState.Idle => L.T("대기 중 (iPad 앱을 열면 켜집니다)", "idle (starts when the iPad app is opened)"),
+                PipelineState.Starting or PipelineState.Probing => L.T("캡처 시작 중", "starting capture"),
+                PipelineState.Backoff or PipelineState.Error => L.T("복구 중", "recovering"),
+                PipelineState.CaptureBlocked => L.T("캡처 대기 (잠금 화면 등)", "capture paused (lock screen etc.)"),
+                PipelineState.NoFfmpeg => L.T("ffmpeg를 찾을 수 없음", "ffmpeg not found"),
                 _ => s.State.ToString(),
             };
-        line += $"\n화질 {o.EffectiveQuality} · 상한 {o.EffectiveBitrateMbps} Mbit/s · {o.FrameRate} fps";
+        line += L.T($"\n화질 {o.EffectiveQuality} · 상한 {o.EffectiveBitrateMbps} Mbit/s · {o.FrameRate} fps",
+            $"\nquality {o.EffectiveQuality} · cap {o.EffectiveBitrateMbps} Mbit/s · {o.FrameRate} fps");
         if (_rt.RefreshWarning() is { } rw) line += "\n⚠ " + rw;
         if (_rt.Displays.ResolutionWarning is { } dw) line += "\n⚠ " + dw;
         return line;
@@ -240,14 +244,15 @@ internal sealed class TrayContext : ApplicationContext
         var (fps, bps) = _rt.Hub.Rates();
         var line = _rt.FfmpegProblem ?? s.State switch
         {
-            PipelineState.Streaming => $"전송 중: {s.CurrentProfile?.Id} · {fps:0} fps · {bps / 1e6:0.0} Mbit/s · iPad {_rt.Hub.ClientCount}대",
-            PipelineState.Idle => "대기 중: iPad 앱을 열면 켜집니다",
+            PipelineState.Streaming => L.T($"전송 중: {s.CurrentProfile?.Id} · {fps:0} fps · {bps / 1e6:0.0} Mbit/s · iPad {_rt.Hub.ClientCount}대",
+                $"Streaming: {s.CurrentProfile?.Id} · {fps:0} fps · {bps / 1e6:0.0} Mbit/s · {IPads(_rt.Hub.ClientCount)}"),
+            PipelineState.Idle => L.T("대기 중: iPad 앱을 열면 켜집니다", "Idle: starts when the iPad app is opened"),
             _ => $"{s.State}: {s.StateDetail}",
         };
-        if (s.LastError != null && s.State != PipelineState.Streaming) line += $"  (최근 오류: {Truncate(s.LastError, 80)})";
+        if (s.LastError != null && s.State != PipelineState.Streaming) line += L.T($"  (최근 오류: {Truncate(s.LastError, 80)})", $"  (last error: {Truncate(s.LastError, 80)})");
         if (_rt.Displays.ResolutionWarning is { } warn) line += $"  ⚠ {Truncate(warn, 90)}";
         if (_rt.RefreshWarning() is { } rwarn) line += $"  ⚠ {Truncate(rwarn, 60)}";
-        if (_rt.Options.ManageVirtualDisplay && _rt.Displays.VirtualAttached is { } va) line += va ? "  · 가상 모니터 켜짐" : "  · 가상 모니터 꺼짐";
+        if (_rt.Options.ManageVirtualDisplay && _rt.Displays.VirtualAttached is { } va) line += va ? L.T("  · 가상 모니터 켜짐", "  · virtual monitor on") : L.T("  · 가상 모니터 꺼짐", "  · virtual monitor off");
         _statusItem.Text = line;
         RefreshDisplayMenu();
 
@@ -268,7 +273,7 @@ internal sealed class TrayContext : ApplicationContext
         var current = _rt.Options.Display;
         var displays = _rt.Displays.Refresh();
         var selected = _rt.Displays.LastChoice?.Display?.Describe();
-        _displayMenu.Text = "캡처할 모니터" + (selected != null ? $": {selected.Split(' ')[0]}" : "");
+        _displayMenu.Text = L.T("캡처할 모니터", "Monitor to capture") + (selected != null ? $": {selected.Split(' ')[0]}" : "");
 
         void Add(string text, string value)
         {
@@ -276,18 +281,18 @@ internal sealed class TrayContext : ApplicationContext
             item.Click += (_, _) => SelectDisplay(value);
             _displayMenu.DropDownItems.Add(item);
         }
-        Add("자동 (가상 디스플레이 우선, 없으면 주 모니터)", "auto");
-        Add("주 모니터", "primary");
+        Add(L.T("자동 (가상 디스플레이 우선, 없으면 주 모니터)", "Auto (virtual display, else the main monitor)"), "auto");
+        Add(L.T("주 모니터", "Main monitor"), "primary");
         if (displays.Count > 0) _displayMenu.DropDownItems.Add(new ToolStripSeparator());
         foreach (var d in displays)
         {
             var label = $"{d.ShortName}  {d.Width}x{d.Height}@{d.RefreshHz}Hz" +
-                        (d.Primary ? "  주 모니터" : "") + (d.IsVirtual ? "  가상" : "") +
+                        (d.Primary ? L.T("  주 모니터", "  main") : "") + (d.IsVirtual ? L.T("  가상", "  virtual") : "") +
                         $"  — {(string.IsNullOrEmpty(d.MonitorName) ? d.DriverName : d.MonitorName)}";
             Add(label, d.ShortName);
         }
         _displayMenu.DropDownItems.Add(new ToolStripSeparator());
-        var autoRes = new ToolStripMenuItem("가상 디스플레이 해상도를 iPad에 자동 맞춤") { Checked = _rt.Options.AutoResolution };
+        var autoRes = new ToolStripMenuItem(L.T("가상 디스플레이 해상도를 iPad에 자동 맞춤", "Match the virtual display's resolution to the iPad")) { Checked = _rt.Options.AutoResolution };
         autoRes.Click += (_, _) =>
         {
             _rt.Options.AutoResolution = !_rt.Options.AutoResolution;
@@ -335,7 +340,7 @@ internal sealed class TrayContext : ApplicationContext
         catch (Exception ex)
         {
             _log.LogError(ex, "Saving diagnostics failed");
-            MessageBox.Show("진단 정보 저장 실패: " + ex.Message, "DualPad");
+            MessageBox.Show(L.T("진단 정보 저장 실패: ", "Could not save diagnostics: ") + ex.Message, "DualPad");
         }
     }
 
@@ -368,8 +373,10 @@ internal sealed class TrayContext : ApplicationContext
         if (!VirtualDisplayDriver.IsInstalled())
         {
             if (asked)
-                MessageBox.Show("이 PC의 가상 모니터는 DualPad가 설치한 드라이버가 아니라서 자동으로 추가할 수 없습니다.\n" +
-                    $"사용 중인 가상 모니터 프로그램의 설정에 {width}x{height} 해상도를 추가하세요.", "DualPad",
+                MessageBox.Show(L.T("이 PC의 가상 모니터는 DualPad가 설치한 드라이버가 아니라서 자동으로 추가할 수 없습니다.\n" +
+                    $"사용 중인 가상 모니터 프로그램의 설정에 {width}x{height} 해상도를 추가하세요.",
+                    "This PC's virtual monitor was not installed by DualPad, so the resolution cannot be added automatically.\n" +
+                    $"Add {width}x{height} in the settings of the virtual monitor program you use."), "DualPad",
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
@@ -377,10 +384,13 @@ internal sealed class TrayContext : ApplicationContext
         try
         {
             var answer = MessageBox.Show(
-                $"연결된 iPad의 화면 크기({width}x{height})가 가상 모니터에 아직 없습니다.\n\n" +
-                "지금 추가할까요? Windows의 관리자 확인 창이 한 번 뜨고, 가상 모니터가 잠깐 꺼졌다 켜집니다.\n" +
-                "(iPad마다 처음 한 번만 필요합니다.)",
-                "DualPad: iPad 해상도 추가", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button1);
+                L.T($"연결된 iPad의 화면 크기({width}x{height})가 가상 모니터에 아직 없습니다.\n\n" +
+                    "지금 추가할까요? Windows의 관리자 확인 창이 한 번 뜨고, 가상 모니터가 잠깐 꺼졌다 켜집니다.\n" +
+                    "(iPad마다 처음 한 번만 필요합니다.)",
+                    $"The virtual monitor has no mode yet for the connected iPad's screen ({width}x{height}).\n\n" +
+                    "Add it now? Windows asks for administrator approval once, and the virtual monitor turns off and on briefly.\n" +
+                    "(Needed only the first time for each iPad.)"),
+                L.T("DualPad: iPad 해상도 추가", "DualPad: add the iPad resolution"), MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button1);
             if (answer != DialogResult.Yes)
             {
                 _offeringResolution = false;
@@ -401,17 +411,17 @@ internal sealed class TrayContext : ApplicationContext
                 if (error == null)
                 {
                     _log.LogInformation("Added {W}x{H} to the virtual display", width, height);
-                    Balloon(5000, "DualPad", $"{width}x{height} 해상도를 추가했습니다.", ToolTipIcon.Info);
+                    Balloon(5000, "DualPad", L.T($"{width}x{height} 해상도를 추가했습니다.", $"Added the {width}x{height} resolution."), ToolTipIcon.Info);
                     Task.Run(async () =>
                     {
                         await Task.Delay(3000); // the driver restarts and re-reports its modes
                         _rt.Displays.Refit();
                     });
                 }
-                else if (error != "취소됨")
+                else if (error != DriverCommands.Cancelled)
                 {
                     _log.LogWarning("Adding {W}x{H} failed: {Error}", width, height, error);
-                    MessageBox.Show($"해상도를 추가하지 못했습니다.\n\n{error}", "DualPad", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show(L.T($"해상도를 추가하지 못했습니다.\n\n{error}", $"Could not add the resolution.\n\n{error}"), "DualPad", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
             }, null);
         });
@@ -425,21 +435,22 @@ internal sealed class TrayContext : ApplicationContext
         var found = await _updates.CheckAsync(HostRuntime.Version, CancellationToken.None);
         if (found != null)
         {
-            _updateItem.Text = $"새 버전 {found.Version} 받기…";
+            _updateItem.Text = L.T($"새 버전 {found.Version} 받기…", $"Get the new version {found.Version}…");
             _updateItem.Visible = true;
             if (manual || _updateBalloonShownFor != found.Version)
             {
                 _updateBalloonShownFor = found.Version;
                 _balloonIsUpdate = true;
-                _icon.ShowBalloonTip(10000, $"DualPad {found.Version}이(가) 나왔습니다",
-                    "여기를 누르면 다운로드 페이지가 열립니다. 받은 설치 파일을 실행하면 설정은 그대로 두고 업데이트됩니다.", ToolTipIcon.Info);
+                _icon.ShowBalloonTip(10000, L.T($"DualPad {found.Version}이(가) 나왔습니다", $"DualPad {found.Version} is available"),
+                    L.T("여기를 누르면 다운로드 페이지가 열립니다. 받은 설치 파일을 실행하면 설정은 그대로 두고 업데이트됩니다.",
+                        "Click here to open the download page. Running the downloaded installer updates DualPad and keeps your settings."), ToolTipIcon.Info);
             }
         }
         else if (manual)
         {
             var msg = _updates.LastChecked == null
-                ? "새 버전을 확인하지 못했습니다 (인터넷 연결 또는 GitHub 접속 문제)."
-                : $"최신 버전입니다 (현재 {ShortVersion}).";
+                ? L.T("새 버전을 확인하지 못했습니다 (인터넷 연결 또는 GitHub 접속 문제).", "Could not check for updates (no internet connection or GitHub unreachable).")
+                : L.T($"최신 버전입니다 (현재 {ShortVersion}).", $"You have the latest version ({ShortVersion}).");
             MessageBox.Show(msg, "DualPad", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
     }
@@ -459,16 +470,19 @@ internal sealed class TrayContext : ApplicationContext
     // README "후원" section; the anchor is percent-encoded so every browser opens it.
     private static string DonateUrl => $"https://github.com/{UpdateChecker.Repository}#{Uri.EscapeDataString("후원")}";
 
+    private static string IPads(int n) => n == 1 ? "1 iPad" : $"{n} iPads";
+
     private void ShowAbout()
     {
         var notices = Path.Combine(AppContext.BaseDirectory, "licenses", "THIRD-PARTY-NOTICES.txt");
         var text = $"DualPad {HostRuntime.Version}\n\n" +
-                   "iPad를 Windows PC의 보조 모니터로 쓰는 무료 오픈소스 프로그램입니다 (MIT 라이선스).\n" +
+                   L.T("iPad를 Windows PC의 보조 모니터로 쓰는 무료 오픈소스 프로그램입니다 (MIT 라이선스).\n",
+                       "Free, open-source program that turns an iPad into a second monitor for a Windows PC (MIT license).\n") +
                    $"https://github.com/{UpdateChecker.Repository}\n\n" +
-                   "함께 배포하는 프로그램: FFmpeg (LGPL), Virtual Display Driver (MIT), QRCoder (MIT), .NET (MIT).\n" +
-                   (File.Exists(notices) ? $"라이선스와 고지: {notices}\n\n" : "\n") +
-                   "프로젝트 페이지를 열까요?";
-        if (MessageBox.Show(text, "DualPad 정보", MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
+                   L.T("함께 배포하는 프로그램: ", "Included programs: ") + "FFmpeg (LGPL), Virtual Display Driver (MIT), QRCoder (MIT), .NET (MIT).\n" +
+                   (File.Exists(notices) ? L.T($"라이선스와 고지: {notices}\n\n", $"Licenses and notices: {notices}\n\n") : "\n") +
+                   L.T("프로젝트 페이지를 열까요?", "Open the project page?");
+        if (MessageBox.Show(text, L.T("DualPad 정보", "About DualPad"), MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
             OpenUrl($"https://github.com/{UpdateChecker.Repository}");
     }
 
@@ -490,7 +504,8 @@ internal sealed class TrayContext : ApplicationContext
         form.FormClosed += (_, _) => _pairingForms.Remove(r.DeviceId);
         _pairingForms[r.DeviceId] = form;
         form.Show();
-        Balloon(5000, "새 iPad 연결 요청", $"코드 {r.DisplayCode} — 화면의 창에서 허용하거나 거부하세요.", ToolTipIcon.Info);
+        Balloon(5000, L.T("새 iPad 연결 요청", "New iPad wants to connect"),
+            L.T($"코드 {r.DisplayCode} — 화면의 창에서 허용하거나 거부하세요.", $"Code {r.DisplayCode} — allow or deny it in the window on screen."), ToolTipIcon.Info);
     }
 
     private void ClosePairing(string deviceId)

@@ -1,5 +1,7 @@
+using System.Globalization;
 using System.Net;
 using System.Security.Cryptography.X509Certificates;
+using DualPad.Core;
 using DualPad.Core.Capture;
 using DualPad.Core.Certificates;
 using DualPad.Core.Config;
@@ -36,6 +38,21 @@ public class OptionsTests
         Assert.Equal("hevc", o.Codec);
         Assert.Equal(240, o.FrameRate);
         Assert.Equal(0, o.Quality);
+    }
+
+    [Fact]
+    public void LanguageFollowsWindowsUnlessSet()
+    {
+        var korean = CultureInfo.GetCultureInfo("ko-KR");
+        var english = CultureInfo.GetCultureInfo("en-US");
+        var german = CultureInfo.GetCultureInfo("de-DE");
+        Assert.True(L.IsKorean("auto", korean));
+        Assert.False(L.IsKorean("auto", english));
+        Assert.False(L.IsKorean("auto", german)); // anything but Korean gets English
+        Assert.False(L.IsKorean("en", korean));
+        Assert.True(L.IsKorean("ko", german));
+        Assert.Equal("auto", new HostOptions { Language = "French" }.Normalize().Language);
+        Assert.Equal("en", new HostOptions { Language = " EN " }.Normalize().Language);
     }
 }
 

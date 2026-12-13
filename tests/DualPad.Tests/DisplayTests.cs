@@ -142,7 +142,8 @@ public class DisplayTests
         var dm = new DisplayManager(new HostOptions().Normalize(), fake, NullLogger.Instance);
         dm.OnClientScreen(Screen(2064, 2752, 2752, 2064));
         Assert.Empty(fake.SetCalls);
-        Assert.Contains("미러링", dm.ResolutionWarning);
+        Assert.Contains("2752x2064", dm.ResolutionWarning); // mirroring the real monitor, stretched to the iPad
+        Assert.False(dm.ModeMissing);
 
         var missing = new List<(int, int)>();
         dm.ResolutionMissing += (w, h) => missing.Add((w, h));
@@ -151,7 +152,8 @@ public class DisplayTests
         dm.OnClientScreen(Screen(2064, 2752, 2752, 2064));
         dm.OnClientScreen(Screen(2064, 2752, 2752, 2064));
         Assert.Empty(fake.SetCalls);
-        Assert.Contains("해상도 추가", dm.ResolutionWarning);
+        Assert.Contains("2752x2064", dm.ResolutionWarning);
+        Assert.True(dm.ModeMissing);
         Assert.Equal(new[] { (2752, 2064) }, missing); // offered once per size
     }
 

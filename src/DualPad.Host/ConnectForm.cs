@@ -1,4 +1,5 @@
 using System.Drawing;
+using DualPad.Core;
 using DualPad.Core.Web;
 
 namespace DualPad.Host;
@@ -28,7 +29,7 @@ internal sealed class ConnectForm : Form
         _approvedDevices = approvedDevices;
         _connectedClients = connectedClients;
 
-        Text = "DualPad — iPad 연결하기";
+        Text = L.T("DualPad — iPad 연결하기", "DualPad — Connect an iPad");
         Icon = AppIcons.Main;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
@@ -46,20 +47,25 @@ internal sealed class ConnectForm : Form
             _ips.Add(a.Address.ToString());
             _address.Items.Add($"{a.Address}  ({a.InterfaceName})");
         }
-        if (_ips.Count == 0) { _ips.Add("127.0.0.1"); _address.Items.Add("네트워크 연결 없음"); }
+        if (_ips.Count == 0) { _ips.Add("127.0.0.1"); _address.Items.Add(L.T("네트워크 연결 없음", "No network connection")); }
         _address.SelectedIndexChanged += (_, _) => UpdateQr();
 
         var steps = new Label
         {
             AutoSize = true,
             MaximumSize = new Size(380, 0),
-            Text = "1. iPad의 카메라로 QR 코드를 찍고, 뜨는 링크를 누르세요 (Safari에서 열림).\n\n" +
-                   "2. 페이지 안내대로 인증서를 설치하고 신뢰를 켭니다. 다 되면 페이지가 알아서 다음 단계로 넘어갑니다.\n\n" +
-                   "3. 디스플레이를 열어 홈 화면에 추가하고, 홈 화면의 DualPad 앱을 엽니다.\n\n" +
-                   "4. 이 PC에 \"새 iPad 연결 요청\" 창이 뜨면 코드를 확인하고 허용을 누르세요.",
+            Text = L.T(
+                "1. iPad의 카메라로 QR 코드를 찍고, 뜨는 링크를 누르세요 (Safari에서 열림).\n\n" +
+                "2. 페이지 안내대로 인증서를 설치하고 신뢰를 켭니다. 다 되면 페이지가 알아서 다음 단계로 넘어갑니다.\n\n" +
+                "3. 디스플레이를 열어 홈 화면에 추가하고, 홈 화면의 DualPad 앱을 엽니다.\n\n" +
+                "4. 이 PC에 \"새 iPad 연결 요청\" 창이 뜨면 코드를 확인하고 허용을 누르세요.",
+                "1. Scan the QR code with the iPad's camera and tap the link (it opens in Safari).\n\n" +
+                "2. Install the certificate and turn on trust as the page shows. The page moves on by itself when that is done.\n\n" +
+                "3. Open the display, add it to the Home Screen and open the DualPad app from the Home Screen.\n\n" +
+                "4. When \"New iPad wants to connect\" appears on this PC, check the code and click Allow."),
             Margin = new Padding(3, 0, 3, 8),
         };
-        var copy = new Button { Text = "복사", AutoSize = true, Margin = new Padding(3, 2, 3, 3) };
+        var copy = new Button { Text = L.T("복사", "Copy"), AutoSize = true, Margin = new Padding(3, 2, 3, 3) };
         copy.Click += (_, _) => { try { Clipboard.SetText(_url.Text); } catch { } };
         var urlRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0) };
         urlRow.Controls.Add(_url);
@@ -69,10 +75,10 @@ internal sealed class ConnectForm : Form
         right.Controls.Add(steps);
         if (_ips.Count > 1)
         {
-            right.Controls.Add(new Label { Text = "iPad와 같은 네트워크의 주소를 고르세요:", AutoSize = true, Margin = new Padding(3, 6, 3, 0) });
+            right.Controls.Add(new Label { Text = L.T("iPad와 같은 네트워크의 주소를 고르세요:", "Choose the address on the iPad's network:"), AutoSize = true, Margin = new Padding(3, 6, 3, 0) });
             right.Controls.Add(_address);
         }
-        right.Controls.Add(new Label { Text = "카메라가 안 되면 iPad Safari에 이 주소를 입력하세요:", AutoSize = true, ForeColor = SystemColors.GrayText, Margin = new Padding(3, 8, 3, 0) });
+        right.Controls.Add(new Label { Text = L.T("카메라가 안 되면 iPad Safari에 이 주소를 입력하세요:", "No camera? Type this address into Safari on the iPad:"), AutoSize = true, ForeColor = SystemColors.GrayText, Margin = new Padding(3, 8, 3, 0) });
         right.Controls.Add(urlRow);
         right.Controls.Add(_state);
 
@@ -80,7 +86,7 @@ internal sealed class ConnectForm : Form
         body.Controls.Add(_qr, 0, 0);
         body.Controls.Add(right, 1, 0);
 
-        var close = new Button { Text = "닫기", AutoSize = true, MinimumSize = new Size(90, 30), DialogResult = DialogResult.Cancel };
+        var close = new Button { Text = L.T("닫기", "Close"), AutoSize = true, MinimumSize = new Size(90, 30), DialogResult = DialogResult.Cancel };
         close.Click += (_, _) => Close();
         var buttons = new FlowLayoutPanel { FlowDirection = FlowDirection.RightToLeft, AutoSize = true, Dock = DockStyle.Fill, Margin = new Padding(0, 12, 0, 0) };
         buttons.Controls.Add(close);
@@ -116,15 +122,18 @@ internal sealed class ConnectForm : Form
         if (_connectedClients() > 0 && _approvedDevices() > 0)
         {
             _state.ForeColor = Color.ForestGreen;
-            _state.Text = "✓ iPad가 연결되었습니다. 이 창을 닫아도 됩니다.";
+            _state.Text = L.T("✓ iPad가 연결되었습니다. 이 창을 닫아도 됩니다.", "✓ The iPad is connected. You can close this window.");
             return;
         }
         (_state.ForeColor, _state.Text) = step switch
         {
-            SetupProgress.Step.DisplayOpened => (Color.DarkOrange, $"iPad가 디스플레이를 열었습니다{at}. 허용 창이 뜨면 허용을 누르세요."),
-            SetupProgress.Step.CertificateTrusted => (Color.DarkOrange, $"인증서 설치 완료{at}. 이제 iPad에서 디스플레이를 여세요."),
-            SetupProgress.Step.SetupPageOpened => (Color.DarkOrange, $"iPad가 설정 페이지를 열었습니다{at}. 인증서를 설치하고 신뢰를 켜세요."),
-            _ => (SystemColors.GrayText, "iPad를 기다리는 중…"),
+            SetupProgress.Step.DisplayOpened => (Color.DarkOrange, L.T($"iPad가 디스플레이를 열었습니다{at}. 허용 창이 뜨면 허용을 누르세요.",
+                $"The iPad opened the display{at}. Click Allow when the approval window appears.")),
+            SetupProgress.Step.CertificateTrusted => (Color.DarkOrange, L.T($"인증서 설치 완료{at}. 이제 iPad에서 디스플레이를 여세요.",
+                $"Certificate installed{at}. Now open the display on the iPad.")),
+            SetupProgress.Step.SetupPageOpened => (Color.DarkOrange, L.T($"iPad가 설정 페이지를 열었습니다{at}. 인증서를 설치하고 신뢰를 켜세요.",
+                $"The iPad opened the setup page{at}. Install the certificate and turn on trust.")),
+            _ => (SystemColors.GrayText, L.T("iPad를 기다리는 중…", "Waiting for the iPad…")),
         };
     }
 

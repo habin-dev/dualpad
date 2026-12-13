@@ -75,7 +75,7 @@ public static class DisplaySelector
     public static DisplayChoice Choose(string? setting, IReadOnlyList<DisplayOutput> displays)
     {
         setting = string.IsNullOrWhiteSpace(setting) ? "auto" : setting.Trim();
-        if (displays.Count == 0) return new DisplayChoice(null, "no displays enumerated", "모니터 목록을 가져오지 못했습니다.");
+        if (displays.Count == 0) return new DisplayChoice(null, "no displays enumerated", L.T("모니터 목록을 가져오지 못했습니다.", "Could not list the monitors."));
 
         DisplayOutput? Primary() => displays.FirstOrDefault(d => d.Primary) ?? displays[0];
 
@@ -93,14 +93,14 @@ public static class DisplaySelector
             var byIdx = displays.FirstOrDefault(d => d.AdapterIndex == 0 && d.OutputIndex == idx);
             return byIdx != null
                 ? new DisplayChoice(byIdx, $"index {idx}", null)
-                : new DisplayChoice(Primary(), "primary monitor (fallback)", $"설정한 출력 index:{idx}가 없어 주 모니터를 캡처합니다.");
+                : new DisplayChoice(Primary(), "primary monitor (fallback)", L.T($"설정한 출력 index:{idx}가 없어 주 모니터를 캡처합니다.", $"The configured output index:{idx} does not exist; capturing the main monitor."));
         }
         var name = setting.Replace(@"\\.\", "");
         var byName = displays.FirstOrDefault(d => d.ShortName.Equals(name, StringComparison.OrdinalIgnoreCase));
         if (byName != null) return new DisplayChoice(byName, $"configured {byName.ShortName}", null);
 
         var fallback = Choose("auto", displays);
-        return fallback with { Reason = fallback.Reason + " (fallback)", Warning = $"설정한 모니터 '{setting}'가 없어 자동 선택했습니다." };
+        return fallback with { Reason = fallback.Reason + " (fallback)", Warning = L.T($"설정한 모니터 '{setting}'가 없어 자동 선택했습니다.", $"The configured monitor '{setting}' does not exist; chose one automatically.") };
     }
 
     /// <summary>
