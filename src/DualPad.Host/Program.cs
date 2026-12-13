@@ -51,6 +51,7 @@ internal static class Program
         if (Array.IndexOf(args, "--screenshot-settings") is var si and >= 0 && si + 1 < args.Length) return ScreenshotSettings(args[si + 1]);
         if (Array.IndexOf(args, "--screenshot-pairing") is var pi and >= 0 && pi + 1 < args.Length) return ScreenshotPairing(args[pi + 1]);
         if (Array.IndexOf(args, "--screenshot-connect") is var ci and >= 0 && ci + 1 < args.Length) return ScreenshotConnect(args[ci + 1]);
+        if (Array.IndexOf(args, "--screenshot-connected") is var di and >= 0 && di + 1 < args.Length) return ScreenshotConnect(args[di + 1], connected: true);
         if (console && !Native.AttachConsole(-1)) Native.AllocConsole();
         if (console)
         {
@@ -187,7 +188,7 @@ internal static class Program
     }
 
     /// <summary>Renders the "Connect an iPad" window (QR code) to a PNG (CI layout check).</summary>
-    private static int ScreenshotConnect(string path)
+    private static int ScreenshotConnect(string path, bool connected = false)
     {
         ApplicationConfiguration.Initialize();
         var addrs = new[]
@@ -197,6 +198,7 @@ internal static class Program
             new NetworkInfo.LocalAddress(System.Net.IPAddress.Parse("169.254.10.20"), L.T("이더넷 2", "Ethernet 2"), "Ethernet"),
         };
         using var form = new ConnectForm(8080, addrs, () => (SetupProgress.Step.SetupPageOpened, "192.168.0.23"), () => 0, () => 0);
+        if (connected) form.ShowNextSteps(); // after the first connection: what to do next
         Render(form, path);
         return 0;
     }

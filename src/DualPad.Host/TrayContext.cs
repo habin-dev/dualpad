@@ -490,7 +490,10 @@ internal sealed class TrayContext : ApplicationContext
     {
         if (_connect is { IsDisposed: false }) { _connect.Activate(); return; }
         _connect = new ConnectForm(_rt.Options.HttpPort, Core.Web.NetworkInfo.LocalIPv4(), () => _rt.Setup.Latest,
-            () => _rt.Pairing.Devices.Count, () => _rt.Hub.ClientCount);
+            () => _rt.Pairing.Devices.Count, () => _rt.Hub.ClientCount,
+            problem: () => _rt.FfmpegProblem,
+            driverInstalled: VirtualDisplayDriver.IsInstalled() || _rt.Displays.Refresh().Any(d => d.IsVirtual),
+            extended: () => _rt.Displays.LastChoice?.Display?.IsVirtual == true);
         _connect.FormClosed += (_, _) => _connect = null;
         _connect.Show();
         _connect.Activate();

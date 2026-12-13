@@ -166,7 +166,7 @@ jobs:
           # settings.png (Korean) and settings-en.png (English), the same for pairing and connect.
           foreach ($lang in 'ko', 'en') {
             $suffix = if ($lang -eq 'ko') { '' } else { "-$lang" }
-            foreach ($win in 'settings', 'pairing', 'connect') {
+            foreach ($win in 'settings', 'pairing', 'connect', 'connected') {
               $png = "$win$suffix.png"
               $p = Start-Process -FilePath dist\DualPad.exe -ArgumentList '--lang', $lang, "--screenshot-$win", $png -Wait -PassThru
               if ($p.ExitCode -ne 0 -or -not (Test-Path $png)) { throw "--screenshot-$win ($lang) failed ($($p.ExitCode))" }
@@ -214,7 +214,7 @@ jobs:
           NOTES="$(printf '테스트용 빌드입니다. 일반 사용은 Releases의 최신 버전(vX.Y.Z)을 받으세요.\n\n버전: %s\n빌드: %s\n커밋: %s (%s)\n%s\n' \
             "$VERSION" "$(date -u '+%Y-%m-%d %H:%M UTC')" "${GITHUB_SHA:0:7}" "$GITHUB_REF_NAME" "$FIRST_LINE")"
           FILES=(dist/DualPadSetup.exe dist/DualPad.exe scripts/*.ps1)
-          for png in settings pairing connect settings-en pairing-en connect-en; do
+          for png in settings pairing connect connected settings-en pairing-en connect-en connected-en; do
             [ -f "$png.png" ] && FILES+=("$png.png")
           done
           # Never delete first: a failed create would leave the download link dead.
