@@ -180,4 +180,28 @@ public class CaptureUnavailableTests
         Assert.Empty(sel.Results);
         Assert.Single(File.ReadAllLines(calls)); // stopped after the first probe
     }
+    [Fact]
+    public void AutoSelectionSkipsEncodersOfAbsentGpuVendors()
+    {
+        // Intel Iris Xe + NVIDIA MX450 laptop: no AMD adapter, so AMF is never probed.
+        var vendors = EncoderSelector.VendorsFromDeviceIds(new[] { @"pci\ven_8086&dev_9a49", @"PCI\VEN_10DE&DEV_1F9D", @"root\mttvdd" });
+        Assert.Equal(new[] { EncoderVendor.Nvenc, EncoderVendor.Qsv }, vendors.OrderBy(v => v));
+
+        var src = new DdaGrabSource();
+        var all = src.Candidates(VideoCodec.Hevc).Concat(src.Candidates(VideoCodec.H264)).Select(c => c.EncoderName).ToHashSet();
+        var sel = new EncoderSelector(src, new HostOptions().Normalize(), NullLogger.Instance)
+        {
+            Ffmpeg = new FfmpegInfo { Path = "ffmpeg", Encoders = all },
+            InstalledVendors = vendors,
+        };
+        var hevc = sel.CandidatesFor(VideoCodec.Hevc).ToList();
+        Assert.DoesNotContain(hevc, p => p.Vendor == EncoderVendor.Amf);
+        Assert.Contains(hevc, p => p.Vendor == EncoderVendor.Nvenc);
+        Assert.Contains(hevc, p => p.Vendor == EncoderVendor.Qsv);
+        Assert.Contains(sel.CandidatesFor(VideoCodec.H264), p => p.Vendor == EncoderVendor.Software);
+
+        // Unknown adapters (empty registry read): probe everything as before.
+        sel.InstalledVendors = null;
+        Assert.Contains(sel.CandidatesFor(VideoCodec.Hevc), p => p.Vendor == EncoderVendor.Amf);
+    }
 }

@@ -110,6 +110,28 @@ internal static class VirtualDisplayDriver
         return sb.Length == 0 ? "-" : sb.ToString().TrimEnd();
     }
 
+    /// <summary>PCI ids (MatchingDeviceId) of the installed display adapters, e.g. "pci\ven_8086&amp;dev_9a49".</summary>
+    public static List<string> AdapterDeviceIds()
+    {
+        var ids = new List<string>();
+        try
+        {
+            using var cls = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Class\{" + DisplayClass + "}");
+            foreach (var name in cls?.GetSubKeyNames() ?? Array.Empty<string>())
+            {
+                if (name.Length != 4 || !name.All(char.IsDigit)) continue;
+                try
+                {
+                    using var k = cls!.OpenSubKey(name);
+                    if (k?.GetValue("MatchingDeviceId") is string id && id.Length > 0) ids.Add(id);
+                }
+                catch { }
+            }
+        }
+        catch { }
+        return ids;
+    }
+
     /// <summary>True when a Root\MttVDD device exists (installed by us or by the user).</summary>
     public static bool IsInstalled() => FindDevices().Count > 0;
 

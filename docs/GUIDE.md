@@ -432,6 +432,8 @@ iPad 화면을 만지면 PC 마우스로 동작합니다 (캡처 중인 모니�
 | 화면이 안 나오고 주황색 반복 | 로그의 `not usable:` 이유 확인. `Encoder`를 `libx264`로 강제해 캡처 자체가 되는지 확인 |
 | 글자가 흐림 | 미러링 중이면 PC 해상도를 iPad에 맞춰 늘려 보여 주므로 흐립니다 → [가상 디스플레이](#확장-모니터로-쓰기-p1-가상-디스플레이) 사용. 그래도 흐리면 `Quality`를 낮추기(예: 16), `BitrateMbps` 올리기 |
 | 가상 디스플레이가 아니라 주 모니터가 나옴 | `DualPad.exe --list-displays`에서 가상 모니터가 `virtual`로 표시되는지 확인. 아니면 트레이 › 캡처할 모니터에서 직접 선택 |
+| 가상 모니터가 Windows 디스플레이 설정에 안 보임 (특히 Intel + NVIDIA 노트북) | `C:\VirtualDisplayDriver\vdd_settings.xml`의 `<friendlyname>`이 `default`인지 확인. 특정 GPU 이름(예: 화면 출력이 없는 노트북 외장 GPU)이면 `default`로 바꾸고 장치 관리자에서 Virtual Display Driver를 사용 안 함 → 사용 (노트북 Iris Xe + MX450에서 확인). 진단 zip의 `modes: … gpu:` 줄에서도 볼 수 있음 |
+| 마우스를 빠르게 움직이면 살짝 끊김 | Wi-Fi는 5GHz(또는 유선)로, 설정 창 화질을 한 단계 낮추기. `/api/status`의 `framesDropped`·`congestionEvents`가 늘면 네트워크가 비트레이트를 못 따라가는 것 |
 | 가상 디스플레이 해상도가 안 바뀜 | 트레이 풍선/`/api/status`의 `resolutionWarning` 확인. "모드가 없습니다"면 트레이 메뉴 **iPad 해상도를 가상 모니터에 추가…** (수동 설치 드라이버라면 `vdd_settings.xml`에 추가하고 드라이버 재시작) |
 
 ## 개발

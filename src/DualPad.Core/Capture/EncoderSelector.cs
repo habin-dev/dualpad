@@ -33,6 +33,27 @@ public sealed class EncoderSelector
     public FfmpegInfo? Ffmpeg { get; set; }
 
     /// <summary>
+    /// GPU vendors present in this PC (from the adapters' PCI ids), or null when unknown. In auto mode, hardware
+    /// encoders of absent vendors are skipped, so an Intel laptop does not spend seconds probing NVENC and AMF
+    /// on every start.
+    /// </summary>
+    public IReadOnlySet<EncoderVendor>? InstalledVendors { get; set; }
+
+    /// <summary>Hardware encoder vendors for PCI device ids such as "pci\ven_10de&amp;dev_1f9d".</summary>
+    public static HashSet<EncoderVendor> VendorsFromDeviceIds(IEnumerable<string> deviceIds)
+    {
+        var set = new HashSet<EncoderVendor>();
+        foreach (var id in deviceIds)
+        {
+            var v = id.ToUpperInvariant();
+            if (v.Contains("VEN_10DE")) set.Add(EncoderVendor.Nvenc);
+            else if (v.Contains("VEN_1002") || v.Contains("VEN_1022")) set.Add(EncoderVendor.Amf);
+            else if (v.Contains("VEN_8086")) set.Add(EncoderVendor.Qsv);
+        }
+        return set;
+    }
+
+    /// <summary>
     /// Set by the last <see cref="SelectAsync"/>: it returned null because capture itself was unavailable
     /// (e.g. lock screen), not because encoders failed. No encoder was marked as failed in that case.
     /// </summary>
@@ -56,6 +77,8 @@ public sealed class EncoderSelector
             var forced = list.Where(p => string.Equals(p.EncoderName, _options.Encoder, StringComparison.OrdinalIgnoreCase)).ToList();
             if (forced.Count > 0) return forced;
         }
+        if (InstalledVendors is { Count: > 0 } vendors)
+            list = list.Where(p => p.Vendor == EncoderVendor.Software || vendors.Contains(p.Vendor));
         return list;
     }
 

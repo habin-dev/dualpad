@@ -84,6 +84,11 @@ internal static class Program
             PenInjector = new WindowsPenInjector(),
         });
         runtimeRef = runtime;
+        var adapters = VirtualDisplayDriver.AdapterDeviceIds();
+        var vendors = EncoderSelector.VendorsFromDeviceIds(adapters);
+        if (vendors.Count > 0) runtime.Selector.InstalledVendors = vendors;
+        runtime.Log.LogInformation("GPU vendors: {Vendors} (adapters: {Adapters})",
+            vendors.Count > 0 ? string.Join(", ", vendors) : "unknown, probing every encoder", string.Join("; ", adapters));
         foreach (var w in warnings) runtime.Log.LogWarning("{Warning}", w);
 
         Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
