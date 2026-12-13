@@ -27,7 +27,6 @@ internal sealed class TrayContext : ApplicationContext
     private bool _balloonIsUpdate;
     private bool _offeringResolution;
     private readonly System.Windows.Forms.Timer _timer;
-    private readonly Dictionary<Color, Icon> _icons = new();
     private DisplayWatcher? _watcher;
     private string _lastProblemShown = "";
 
@@ -89,7 +88,7 @@ internal sealed class TrayContext : ApplicationContext
 
         _icon = new NotifyIcon
         {
-            Icon = IconFor(Color.Gray),
+            Icon = IconFor(Color.Empty),
             Text = "DualPad",
             ContextMenuStrip = menu,
             Visible = true,
@@ -171,7 +170,7 @@ internal sealed class TrayContext : ApplicationContext
                 PipelineState.Starting or PipelineState.Probing => (Color.Gold, "캡처 시작 중"),
                 PipelineState.Backoff or PipelineState.Error => (Color.OrangeRed, "복구 중"),
                 PipelineState.CaptureBlocked => (Color.SlateGray, "캡처 대기 (잠금 화면 등)"),
-                _ => (Color.SteelBlue, clients > 0 ? $"대기 · {clients}대" : "대기 중 (iPad 미연결)"),
+                _ => (Color.Empty, clients > 0 ? $"대기 · {clients}대" : "대기 중 (iPad 미연결)"),
             };
         }
         var rw = _rt.Displays.ResolutionWarning;
@@ -339,26 +338,7 @@ internal sealed class TrayContext : ApplicationContext
         }
     }
 
-    private Icon IconFor(Color c)
-    {
-        if (_icons.TryGetValue(c, out var existing)) return existing;
-        using var bmp = new Bitmap(32, 32);
-        using (var g = Graphics.FromImage(bmp))
-        {
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            g.Clear(Color.Transparent);
-            using var frame = new Pen(Color.White, 3);
-            using var fill = new SolidBrush(c);
-            g.FillRectangle(fill, 5, 7, 22, 16);
-            g.DrawRectangle(frame, 4, 6, 24, 18);
-            g.FillRectangle(Brushes.White, 13, 26, 6, 3);
-        }
-        var h = bmp.GetHicon();
-        var icon = (Icon)Icon.FromHandle(h).Clone();
-        Native.DestroyIcon(h);
-        _icons[c] = icon;
-        return icon;
-    }
+    private static Icon IconFor(Color c) => AppIcons.TrayIcon(c);
 
     private static string Truncate(string s, int n) => s.Length <= n ? s : s[..n] + "…";
 
@@ -522,7 +502,6 @@ internal sealed class TrayContext : ApplicationContext
         _watcher?.Dispose();
         _icon.Visible = false;
         _icon.Dispose();
-        foreach (var i in _icons.Values) i.Dispose();
         base.ExitThreadCore();
     }
 }

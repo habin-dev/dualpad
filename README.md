@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/images/dualpad-icon-256.png" width="128" alt="DualPad"></p>
+
 # DualPad
 
 **iPad를 Windows PC의 보조 모니터로.** Mac 없이, 앱 스토어 앱 없이, 무료 오픈소스입니다.

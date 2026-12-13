@@ -467,6 +467,15 @@ dotnet run --project tools/DualPad.DevServer -- --pattern moving --size 2752x206
 `--lock-file <경로>`를 주면 그 파일이 있는 동안 Windows 잠금 화면처럼 캡처가 실패합니다.
 `--fake-displays`는 주 모니터 + 가상 모니터가 있는 것처럼 동작해 모니터 선택·해상도 자동 맞춤을 시험할 수 있습니다.
 
+### 로고와 아이콘
+
+원본은 `tools/icons/dualpad.svg` 하나입니다. 고친 뒤 아래 명령으로 `.ico`, 트레이용 PNG, iPad 홈 화면 아이콘,
+README·프로필·GitHub 소셜 미리보기 이미지를 다시 만들고 결과 파일을 함께 커밋합니다 (일반 빌드에는 필요 없음).
+
+```bash
+cd tests/e2e && npm install && cd ../.. && NODE_PATH=tests/e2e/node_modules node tools/icons/render.js
+```
+
 ### 릴리스 만들기
 
 1. `Directory.Build.props`의 `<Version>`을 올리고, [CHANGELOG.md](../CHANGELOG.md)에 `## [x.y.z] - 날짜` 항목을 씁니다.

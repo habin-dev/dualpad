@@ -37,6 +37,7 @@ OutputBaseFilename=DualPadSetup
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
+SetupIconFile=..\src\DualPad.Host\DualPad.ico
 UninstallDisplayIcon={app}\DualPad.exe
 UninstallDisplayName=DualPad
 VersionInfoVersion={#NumericVersion}

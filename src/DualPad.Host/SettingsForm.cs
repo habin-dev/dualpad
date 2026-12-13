@@ -66,6 +66,7 @@ internal sealed class SettingsForm : Form
         _applied = applied;
 
         Text = "DualPad 설정";
+        Icon = AppIcons.Main;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
         MinimizeBox = false;

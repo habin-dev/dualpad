@@ -29,6 +29,7 @@ internal sealed class ConnectForm : Form
         _connectedClients = connectedClients;
 
         Text = "DualPad — iPad 연결하기";
+        Icon = AppIcons.Main;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
         MinimizeBox = false;

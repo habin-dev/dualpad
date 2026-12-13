@@ -17,6 +17,7 @@ internal sealed class PairingForm : Form
     {
         _request = request;
         Text = "DualPad — 새 iPad 연결 요청";
+        Icon = AppIcons.Main;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
         MinimizeBox = false;
