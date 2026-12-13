@@ -23,7 +23,7 @@ body:
     attributes:
       label: DualPad 버전 / Version
       description: 트레이 메뉴 › DualPad 정보
-      placeholder: "0.1.0"
+      placeholder: "0.2.0"
     validations:
       required: true
   - type: input
