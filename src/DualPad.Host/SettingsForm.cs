@@ -43,6 +43,10 @@ internal sealed class SettingsForm : Form
     private readonly CheckBox _updates = Check(L.T("새 버전이 나오면 알림 (하루 한 번 GitHub 확인)", "Tell me about new versions (checks GitHub once a day)"));
     private readonly ComboBox _language = Combo();
     private readonly Label _statusLabel = new() { AutoSize = true, ForeColor = SystemColors.GrayText, Margin = new Padding(3, 8, 3, 3) };
+    private readonly TableLayoutPanel _content = new() { ColumnCount = 1, AutoSize = true, Dock = DockStyle.Top };
+    private readonly Panel _scroll = new() { Dock = DockStyle.Fill, AutoScroll = true, Margin = new Padding(0) };
+    private readonly FlowLayoutPanel _buttons = new()
+        { FlowDirection = FlowDirection.RightToLeft, AutoSize = true, Dock = DockStyle.Fill, Margin = new Padding(0, 8, 0, 0) };
     private readonly System.Windows.Forms.Timer _timer = new() { Interval = 1000 };
 
     private static readonly (string Key, string Text)[] PresetItems =
@@ -76,8 +80,8 @@ internal sealed class SettingsForm : Form
         MaximizeBox = false;
         MinimizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
-        AutoSize = true;
-        AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        // Sized in FitToScreen: as tall as the content, but never taller than the screen (a 1080p laptop at 150 %
+        // has about 700 px); then the groups scroll while the status line and the buttons stay visible.
         AutoScaleMode = AutoScaleMode.Dpi;
         Font = new Font("Segoe UI", 9.5f);
         Padding = new Padding(12);
@@ -89,7 +93,7 @@ internal sealed class SettingsForm : Form
         _preset.SelectedIndexChanged += (_, _) => SyncPresetFields();
         _manageVirtual.CheckedChanged += (_, _) => _offDelay.Enabled = _manageVirtual.Checked;
 
-        var root = new TableLayoutPanel { ColumnCount = 1, AutoSize = true, Dock = DockStyle.Fill };
+        var root = _content;
         root.Controls.Add(Group(L.T("화면 품질", "Picture quality"),
             Row(L.T("화질", "Quality"), _preset),
             Row(L.T("화질 값 (낮을수록 선명)", "Quality value (lower = sharper)"), _quality),
@@ -119,9 +123,7 @@ internal sealed class SettingsForm : Form
             LoadDevices();
         }
         root.Controls.Add(Group(L.T("시작", "General"), Full(_startup), Full(_updates), Row(L.T("언어 (Language)", "Language (언어)"), _language)));
-        root.Controls.Add(_statusLabel);
-
-        var buttons = new FlowLayoutPanel { FlowDirection = FlowDirection.RightToLeft, AutoSize = true, Dock = DockStyle.Fill, Margin = new Padding(0, 8, 0, 0) };
+        var buttons = _buttons;
         // Shown modeless (Show, not ShowDialog), so DialogResult alone would not close it.
         var close = new Button { Text = L.T("닫기", "Close"), AutoSize = true };
         close.Click += (_, _) => Close();
@@ -132,13 +134,25 @@ internal sealed class SettingsForm : Form
         buttons.Controls.Add(close);
         buttons.Controls.Add(apply);
         buttons.Controls.Add(defaults);
-        root.Controls.Add(buttons);
-        Controls.Add(root);
+        _scroll.Controls.Add(root);
+        var outer = new TableLayoutPanel { ColumnCount = 1, RowCount = 3, Dock = DockStyle.Fill, Margin = new Padding(0) };
+        outer.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        outer.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        outer.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        outer.Controls.Add(_scroll, 0, 0);
+        outer.Controls.Add(_statusLabel, 0, 1);
+        outer.Controls.Add(buttons, 0, 2);
+        Controls.Add(outer);
         AcceptButton = apply;
         CancelButton = close;
 
         LoadValues(options);
-        _timer.Tick += (_, _) => _statusLabel.Text = _status();
+        _timer.Tick += (_, _) =>
+        {
+            var lines = _statusLabel.Text.Split('\n').Length;
+            _statusLabel.Text = _status();
+            if (_statusLabel.Text.Split('\n').Length != lines) FitToScreen(); // a warning line came or went
+        };
         _statusLabel.Text = _status();
         _timer.Start();
     }
@@ -253,6 +267,31 @@ internal sealed class SettingsForm : Form
         if (answer != DialogResult.Yes) return;
         _revoke?.Invoke(id);
         LoadDevices();
+    }
+
+    protected override void OnLoad(EventArgs e)
+    {
+        base.OnLoad(e);
+        FitToScreen();
+        if (StartPosition == FormStartPosition.CenterScreen) CenterToScreen();
+    }
+
+    /// <summary>Content height if it fits on the screen, else the screen's height with the groups scrolling.</summary>
+    private void FitToScreen()
+    {
+        if (!IsHandleCreated) return;
+        var content = _content.GetPreferredSize(Size.Empty);
+        _statusLabel.MaximumSize = new Size(content.Width - _statusLabel.Margin.Horizontal, 0); // long warnings wrap
+        var bottom = _statusLabel.GetPreferredSize(new Size(content.Width, 0)).Height + _statusLabel.Margin.Vertical
+                     + _buttons.GetPreferredSize(Size.Empty).Height + _buttons.Margin.Vertical;
+        var area = Screen.FromControl(this).WorkingArea;
+        var frame = Size - ClientSize;
+        var wanted = content.Height + bottom + Padding.Vertical;
+        var max = area.Height - frame.Height;
+        var scrolls = wanted > max;
+        ClientSize = new Size(content.Width + Padding.Horizontal + (scrolls ? SystemInformation.VerticalScrollBarWidth : 0),
+            Math.Min(wanted, max));
+        if (Bottom > area.Bottom) Top = Math.Max(area.Top, area.Bottom - Height);
     }
 
     protected override void OnFormClosed(FormClosedEventArgs e)
