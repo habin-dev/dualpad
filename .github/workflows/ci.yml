@@ -159,16 +159,19 @@ jobs:
           $p = Start-Process -FilePath dist\DualPad.exe -ArgumentList '--self-test-input','--out','input.txt' -Wait -PassThru
           Get-Content input.txt
           if ($p.ExitCode -ne 0) { throw "--self-test-input exit code $($p.ExitCode)" }
-      - name: Render the settings window (layout check)
+      - name: Render the windows in Korean and English (layout check)
         shell: pwsh
         continue-on-error: true
         run: |
-          $p = Start-Process -FilePath dist\DualPad.exe -ArgumentList '--screenshot-settings','settings.png' -Wait -PassThru
-          if ($p.ExitCode -ne 0 -or -not (Test-Path settings.png)) { throw "--screenshot-settings failed ($($p.ExitCode))" }
-          $p = Start-Process -FilePath dist\DualPad.exe -ArgumentList '--screenshot-pairing','pairing.png' -Wait -PassThru
-          if ($p.ExitCode -ne 0 -or -not (Test-Path pairing.png)) { throw "--screenshot-pairing failed ($($p.ExitCode))" }
-          $p = Start-Process -FilePath dist\DualPad.exe -ArgumentList '--screenshot-connect','connect.png' -Wait -PassThru
-          if ($p.ExitCode -ne 0 -or -not (Test-Path connect.png)) { throw "--screenshot-connect failed ($($p.ExitCode))" }
+          # settings.png (Korean) and settings-en.png (English), the same for pairing and connect.
+          foreach ($lang in 'ko', 'en') {
+            $suffix = if ($lang -eq 'ko') { '' } else { "-$lang" }
+            foreach ($win in 'settings', 'pairing', 'connect') {
+              $png = "$win$suffix.png"
+              $p = Start-Process -FilePath dist\DualPad.exe -ArgumentList '--lang', $lang, "--screenshot-$win", $png -Wait -PassThru
+              if ($p.ExitCode -ne 0 -or -not (Test-Path $png)) { throw "--screenshot-$win ($lang) failed ($($p.ExitCode))" }
+            }
+          }
       - name: Publish release
         if: github.event_name == 'push'
         shell: bash
@@ -211,9 +214,9 @@ jobs:
           NOTES="$(printf '테스트용 빌드입니다. 일반 사용은 Releases의 최신 버전(vX.Y.Z)을 받으세요.\n\n버전: %s\n빌드: %s\n커밋: %s (%s)\n%s\n' \
             "$VERSION" "$(date -u '+%Y-%m-%d %H:%M UTC')" "${GITHUB_SHA:0:7}" "$GITHUB_REF_NAME" "$FIRST_LINE")"
           FILES=(dist/DualPadSetup.exe dist/DualPad.exe scripts/*.ps1)
-          [ -f settings.png ] && FILES+=(settings.png)
-          [ -f pairing.png ] && FILES+=(pairing.png)
-          [ -f connect.png ] && FILES+=(connect.png)
+          for png in settings pairing connect settings-en pairing-en connect-en; do
+            [ -f "$png.png" ] && FILES+=("$png.png")
+          done
           # Never delete first: a failed create would leave the download link dead.
           if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
             # Move the tag to this commit, then replace the assets in place.
