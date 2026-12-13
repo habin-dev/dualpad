@@ -129,6 +129,12 @@ public sealed class HostOptions
     /// </summary>
     public string InstallerChoiceApplied { get; set; } = "";
 
+    /// <summary>
+    /// D6: language of the tray app's windows and messages: "auto" (Windows display language: Korean if it is
+    /// Korean, else English), "ko" or "en". Takes effect when DualPad starts. The iPad follows its own language.
+    /// </summary>
+    public string Language { get; set; } = "auto";
+
     /// <summary>Minimum log level: Trace, Debug, Information, Warning, Error.</summary>
     public string LogLevel { get; set; } = "Information";
 
@@ -196,6 +202,8 @@ public sealed class HostOptions
         EncoderArgs ??= new();
         FfmpegPath ??= "";
         PenMode = string.Equals(PenMode?.Trim(), "mouse", StringComparison.OrdinalIgnoreCase) ? "mouse" : "pen";
+        Language = (Language ?? "auto").Trim().ToLowerInvariant();
+        if (Language is not ("auto" or "ko" or "en")) Language = "auto";
         Display = string.IsNullOrWhiteSpace(Display) ? (OutputIndex != 0 ? $"index:{OutputIndex}" : "auto") : Display.Trim();
         return this;
     }

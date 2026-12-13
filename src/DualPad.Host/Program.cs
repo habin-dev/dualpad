@@ -16,6 +16,7 @@ internal static class Program
           DualPad.exe                 tray app (normal use)
           DualPad.exe --console       same, with the log printed to a console window
           DualPad.exe --data <dir>    use another data directory (default %LOCALAPPDATA%\DualPad)
+          DualPad.exe --lang ko|en    language for this run (default: Language in config.json, else Windows)
           DualPad.exe --self-test-input [--out <file>]
                                           check that pen (hover only, no click) can be injected
           DualPad.exe --list-displays [--out <file>]
@@ -42,12 +43,15 @@ internal static class Program
             Console.WriteLine(Usage);
             return 0;
         }
+        // "--lang ko|en": language for this run only (used by CI to render the windows in both languages).
+        for (int i = 0; i < args.Length - 1; i++) if (args[i] == "--lang") L.Use(args[i + 1]);
         if (DriverCommands.Handles(args)) return DriverCommands.Run(args);
         if (args.Contains("--list-displays")) return ListDisplays(args);
         if (args.Contains("--self-test-input")) return SelfTestInput(args);
         if (Array.IndexOf(args, "--screenshot-settings") is var si and >= 0 && si + 1 < args.Length) return ScreenshotSettings(args[si + 1]);
         if (Array.IndexOf(args, "--screenshot-pairing") is var pi and >= 0 && pi + 1 < args.Length) return ScreenshotPairing(args[pi + 1]);
         if (Array.IndexOf(args, "--screenshot-connect") is var ci and >= 0 && ci + 1 < args.Length) return ScreenshotConnect(args[ci + 1]);
+        if (Array.IndexOf(args, "--screenshot-connected") is var di and >= 0 && di + 1 < args.Length) return ScreenshotConnect(args[di + 1], connected: true);
         if (console && !Native.AttachConsole(-1)) Native.AllocConsole();
         if (console)
         {
@@ -61,7 +65,8 @@ internal static class Program
         using var mutex = new Mutex(true, mutexName, out var created);
         if (!created)
         {
-            MessageBox.Show("DualPad가 이미 실행 중입니다. 알림 영역(트레이)의 아이콘을 확인하세요.", "DualPad",
+            MessageBox.Show(L.T("DualPad가 이미 실행 중입니다. 알림 영역(트레이)의 아이콘을 확인하세요.",
+                "DualPad is already running. Look for its icon in the notification area (system tray)."), "DualPad",
                 MessageBoxButtons.OK, MessageBoxIcon.Information);
             return 1;
         }
@@ -70,6 +75,7 @@ internal static class Program
 
         var warnings = new List<string>();
         var options = HostOptions.LoadOrCreate(paths.ConfigFile, warnings.Add);
+        if (!args.Contains("--lang")) L.Use(options.Language);
         ApplyInstallerChoices(options, paths.ConfigFile, warnings);
         HostRuntime? runtimeRef = null;
         var runtime = new HostRuntime(new HostRuntimeSettings
@@ -160,7 +166,8 @@ internal static class Program
             try { return new WindowsDisplayProvider().GetDisplays(); } catch { return Array.Empty<DisplayOutput>(); }
         }
         using var form = new SettingsForm(new HostOptions().Normalize(), Displays,
-            () => "현재: hevc_nvenc · 60 fps · 12.3 Mbit/s · iPad 1대\n화질 20 · 상한 30 Mbit/s · 60 fps", _ => { },
+            () => L.T("현재: hevc_nvenc · 60 fps · 12.3 Mbit/s · iPad 1대\n화질 20 · 상한 30 Mbit/s · 60 fps",
+                "Now: hevc_nvenc · 60 fps · 12.3 Mbit/s · 1 iPad\nquality 20 · cap 30 Mbit/s · 60 fps"), _ => { },
             () => new[] { new Core.Security.PairedDevice { Id = "0123456789ab", Name = "iPad (192.168.0.23)", ApprovedAt = DateTime.Now.AddDays(-3), LastSeenAt = DateTime.Now } },
             _ => true);
         Render(form, path);
@@ -181,16 +188,17 @@ internal static class Program
     }
 
     /// <summary>Renders the "Connect an iPad" window (QR code) to a PNG (CI layout check).</summary>
-    private static int ScreenshotConnect(string path)
+    private static int ScreenshotConnect(string path, bool connected = false)
     {
         ApplicationConfiguration.Initialize();
         var addrs = new[]
         {
             new NetworkInfo.LocalAddress(System.Net.IPAddress.Parse("192.168.0.10"), "Wi-Fi", "Wireless80211", "Intel Wi-Fi 6E AX211", true),
             new NetworkInfo.LocalAddress(System.Net.IPAddress.Parse("172.20.48.1"), "vEthernet (WSL)", "Ethernet", "Hyper-V Virtual Ethernet Adapter"),
-            new NetworkInfo.LocalAddress(System.Net.IPAddress.Parse("169.254.10.20"), "이더넷 2", "Ethernet"),
+            new NetworkInfo.LocalAddress(System.Net.IPAddress.Parse("169.254.10.20"), L.T("이더넷 2", "Ethernet 2"), "Ethernet"),
         };
         using var form = new ConnectForm(8080, addrs, () => (SetupProgress.Step.SetupPageOpened, "192.168.0.23"), () => 0, () => 0);
+        if (connected) form.ShowNextSteps(); // after the first connection: what to do next
         Render(form, path);
         return 0;
     }
@@ -230,9 +238,9 @@ internal static class Program
                     string Has(int mw, int mh)
                     {
                         var hz = modes.Where(m => m.Width == mw && m.Height == mh).Select(m => m.RefreshHz).OrderBy(x => x).ToList();
-                        return hz.Count == 0 ? "없음" : string.Join("/", hz) + "Hz";
+                        return hz.Count == 0 ? "none" : string.Join("/", hz) + "Hz";
                     }
-                    sb.AppendLine($"    {name}: 가로 {w}x{h} {Has(w, h)}, 세로 {h}x{w} {Has(h, w)}");
+                    sb.AppendLine($"    {name}: landscape {w}x{h} {Has(w, h)}, portrait {h}x{w} {Has(h, w)}");
                 }
             }
             foreach (var setting in new[] { "auto", "primary" })

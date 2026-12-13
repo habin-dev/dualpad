@@ -26,6 +26,12 @@
   const statusAction = document.getElementById('status-action');
   const hud = document.getElementById('hud');
 
+  // D6: Korean on a Korean iPad, English otherwise.
+  const KO = /^ko\b/i.test(navigator.language || '');
+  const T = (ko, en) => (KO ? ko : en);
+  document.documentElement.lang = KO ? 'ko' : 'en';
+  statusTitle.textContent = T('연결 중…', 'Connecting…');
+
   // ---------------------------------------------------------------- logging (forwarded to the host log)
   const logQueue = [];
   let lastLogFlush = 0;
@@ -159,10 +165,14 @@
   }
 
   const PAIR_DENIED_TEXT = {
-    denied: ['PC에서 연결을 거부했습니다', '다시 요청하려면 화면을 탭하세요.'],
-    timeout: ['PC에서 응답이 없었습니다', 'PC 화면에 뜬 창에서 [허용]을 눌러야 합니다.\n다시 요청하려면 화면을 탭하세요.'],
-    busy: ['지금은 연결을 요청할 수 없습니다', '잠시 후 화면을 탭해서 다시 요청하세요.'],
-    revoked: ['이 iPad의 연결 허용이 해제되었습니다', 'PC의 설정 창에서 해제되었습니다. 다시 요청하려면 화면을 탭하세요.'],
+    denied: [T('PC에서 연결을 거부했습니다', 'The PC denied the connection'),
+      T('다시 요청하려면 화면을 탭하세요.', 'Tap the screen to ask again.')],
+    timeout: [T('PC에서 응답이 없었습니다', 'No answer from the PC'),
+      T('PC 화면에 뜬 창에서 [허용]을 눌러야 합니다.\n다시 요청하려면 화면을 탭하세요.', 'Click [Allow] in the window on the PC screen.\nTap the screen to ask again.')],
+    busy: [T('지금은 연결을 요청할 수 없습니다', 'Cannot ask to connect right now'),
+      T('잠시 후 화면을 탭해서 다시 요청하세요.', 'Tap the screen in a moment to ask again.')],
+    revoked: [T('이 iPad의 연결 허용이 해제되었습니다', 'This iPad is no longer allowed'),
+      T('PC의 설정 창에서 해제되었습니다. 다시 요청하려면 화면을 탭하세요.', 'It was removed in the settings window on the PC. Tap the screen to ask again.')],
   };
 
   function showPairBlocked() {
@@ -194,8 +204,8 @@
     if (state.pairBlocked) { showPairBlocked(); return; }
     if (state.ws) { try { state.ws.onclose = null; state.ws.close(); } catch { } state.ws = null; }
     state.connecting = true;
-    if (!state.hasPicture) setStatus('연결 중…', `${location.host}`);
-    else setStatus('재연결 중…');
+    if (!state.hasPicture) setStatus(T('연결 중…', 'Connecting…'), `${location.host}`);
+    else setStatus(T('재연결 중…', 'Reconnecting…'));
     log('info', `connecting (${why})`);
     let ws;
     try {
@@ -219,7 +229,7 @@
       state.lastScreenKey = screenKey(info);
       send({ t: 'hello', protocol: PROTOCOL, buildId: BUILD_ID, codecs: state.caps, ua: navigator.userAgent, screen: info, deviceToken: deviceToken() });
       flushLogs();
-      if (!state.hasPicture) setStatus('화면 기다리는 중…', '호스트에서 캡처를 시작하고 있습니다.');
+      if (!state.hasPicture) setStatus(T('화면 기다리는 중…', 'Waiting for the picture…'), T('호스트에서 캡처를 시작하고 있습니다.', 'The PC is starting the capture.'));
     };
     ws.onmessage = ev => {
       state.lastPong = performance.now(); // any traffic proves liveness
@@ -251,8 +261,10 @@
     state.stats.reconnects++;
     const delay = state.reconnectDelay;
     state.reconnectDelay = Math.min(5000, Math.round(state.reconnectDelay * 1.7));
-    setStatus(state.hasPicture ? '재연결 중…' : '호스트에 연결할 수 없음',
-      state.hasPicture ? '' : `${why}\n${Math.round(delay / 100) / 10}초 후 다시 시도합니다.\nPC에서 DualPad 호스트가 실행 중인지 확인하세요.`);
+    const seconds = Math.round(delay / 100) / 10;
+    setStatus(state.hasPicture ? T('재연결 중…', 'Reconnecting…') : T('호스트에 연결할 수 없음', 'Cannot reach the PC'),
+      state.hasPicture ? '' : `${why}\n` + T(`${seconds}초 후 다시 시도합니다.\nPC에서 DualPad 호스트가 실행 중인지 확인하세요.`,
+        `Trying again in ${seconds} s.\nCheck that DualPad is running on the PC.`));
     state.reconnectTimer = setTimeout(() => connect(why), delay);
   }
 
@@ -296,13 +308,14 @@
         log('info', `waiting for approval on the PC (code ${m.code})`);
         state.pairing = true;
         state.hasPicture = false;
-        setStatus('PC에서 이 iPad를 허용해 주세요', 'PC 화면에 뜬 창의 코드가 아래와 같은지 확인하고 [허용]을 누르세요.', m.code);
+        setStatus(T('PC에서 이 iPad를 허용해 주세요', 'Allow this iPad on the PC'),
+          T('PC 화면에 뜬 창의 코드가 아래와 같은지 확인하고 [허용]을 누르세요.', 'Check that the window on the PC shows the code below, then click [Allow].'), m.code);
         break;
       case 'paired':
         if (state.pairing) log('info', `approved as ${m.deviceId}`);
         state.pairing = false;
         canvas.style.visibility = '';
-        if (!state.hasPicture) setStatus('화면 기다리는 중…', '호스트에서 캡처를 시작하고 있습니다.');
+        if (!state.hasPicture) setStatus(T('화면 기다리는 중…', 'Waiting for the picture…'), T('호스트에서 캡처를 시작하고 있습니다.', 'The PC is starting the capture.'));
         break;
       case 'pair-denied':
         log('warn', `pairing refused: ${m.reason}`);
@@ -933,19 +946,22 @@
   // ---------------------------------------------------------------- start
   async function start() {
     if (!window.isSecureContext) {
-      setStatus('보안 연결이 아닙니다', 'https:// 주소로 접속해야 합니다.\nPC의 설정 페이지(http://PC주소:8080/setup)에서 인증서를 설치하세요.');
+      setStatus(T('보안 연결이 아닙니다', 'Not a secure connection'),
+        T('https:// 주소로 접속해야 합니다.\nPC의 설정 페이지(http://PC주소:8080/setup)에서 인증서를 설치하세요.',
+          'Open the https:// address.\nInstall the certificate from the PC\'s setup page (http://PC-address:8080/setup).'));
       log('error', 'not a secure context: ' + location.href);
       return;
     }
     if (!('VideoDecoder' in window)) {
-      setStatus('이 브라우저는 WebCodecs를 지원하지 않습니다', 'iPadOS 16.4 이상의 Safari가 필요합니다.');
+      setStatus(T('이 브라우저는 WebCodecs를 지원하지 않습니다', 'This browser does not support WebCodecs'),
+        T('iPadOS 16.4 이상의 Safari가 필요합니다.', 'Safari on iPadOS 16.4 or later is needed.'));
       log('error', 'VideoDecoder not available: ' + navigator.userAgent);
       return;
     }
     state.caps = await detectCaps();
     log('info', `client ${BUILD_ID} start; caps h264=${state.caps.h264} hevc=${state.caps.hevc}; standalone=${!!navigator.standalone}; dpr=${devicePixelRatio}; ${innerWidth}x${innerHeight}`);
     if (!state.caps.h264 && !state.caps.hevc) {
-      setStatus('H.264/HEVC 디코딩을 사용할 수 없습니다', navigator.userAgent);
+      setStatus(T('H.264/HEVC 디코딩을 사용할 수 없습니다', 'H.264/HEVC decoding is not available'), navigator.userAgent);
       return;
     }
     // In a Safari tab on the iPad (not the home-screen app): explain "Add to Home Screen" first. The tab and the app
@@ -954,14 +970,19 @@
     try { inSafariOk = localStorage.getItem('useInSafari') === '1'; } catch { }
     if (navigator.standalone === false && !inSafariOk) {
       log('info', 'Safari tab: showing the add-to-home-screen guide');
-      setStatus('홈 화면에 추가하세요',
+      setStatus(T('홈 화면에 추가하세요', 'Add DualPad to the Home Screen'), T(
         '전체 화면 앱처럼 쓰려면 홈 화면에 추가합니다.\n\n' +
         '1. 주소창 오른쪽의 공유 버튼(□↑)을 누릅니다\n' +
         '2. 홈 화면에 추가 → 추가\n' +
         '3. 홈 화면의 DualPad 아이콘으로 엽니다\n\n' +
-        '처음 열 때 PC에 뜨는 창에서 허용을 누르세요.');
+        '처음 열 때 PC에 뜨는 창에서 허용을 누르세요.',
+        'To use it full screen like an app, add it to the Home Screen.\n\n' +
+        '1. Tap the Share button (□↑) next to the address bar\n' +
+        '2. Add to Home Screen → Add\n' +
+        '3. Open it with the DualPad icon on the Home Screen\n\n' +
+        'The first time, click Allow in the window that appears on the PC.'));
       statusEl.classList.add('guide');
-      statusAction.textContent = 'Safari에서 그냥 쓰기';
+      statusAction.textContent = T('Safari에서 그냥 쓰기', 'Just use it in Safari');
       statusAction.onclick = e => {
         e.preventDefault();
         try { localStorage.setItem('useInSafari', '1'); } catch { }

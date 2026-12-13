@@ -152,7 +152,8 @@ public sealed class HostRuntime : IAsyncDisposable
         var path = FfmpegInfo.Locate(Options.FfmpegPath, Paths.DataDir);
         if (path == null)
         {
-            FfmpegProblem = "ffmpeg를 찾을 수 없습니다. ffmpeg.exe를 프로그램 폴더에 두거나 config.json의 FfmpegPath를 지정하세요.";
+            FfmpegProblem = L.T("ffmpeg를 찾을 수 없습니다. ffmpeg.exe를 프로그램 폴더에 두거나 config.json의 FfmpegPath를 지정하세요.",
+                "ffmpeg was not found. Put ffmpeg.exe in the program folder or set FfmpegPath in config.json.");
             Log.LogError("ffmpeg not found (configured: '{Configured}'). Put ffmpeg.exe next to the host exe, in {Data}\\ffmpeg\\bin, or on PATH.",
                 Options.FfmpegPath, Paths.DataDir);
             return;
@@ -165,7 +166,8 @@ public sealed class HostRuntime : IAsyncDisposable
             Log.LogInformation("ffmpeg encoders available: {List}", string.Join(", ", relevant.Where(info.Encoders.Contains)));
             if (Source.RequiredFilter != null && !info.Filters.Contains(Source.RequiredFilter))
             {
-                FfmpegProblem = $"이 ffmpeg 빌드에는 {Source.RequiredFilter} 필터가 없습니다. ffmpeg 6.1 이상(gyan.dev full/essentials 빌드)을 사용하세요.";
+                FfmpegProblem = L.T($"이 ffmpeg 빌드에는 {Source.RequiredFilter} 필터가 없습니다. ffmpeg 6.1 이상(gyan.dev full/essentials 빌드)을 사용하세요.",
+                    $"This ffmpeg build has no {Source.RequiredFilter} filter. Use ffmpeg 6.1 or newer (gyan.dev full/essentials build).");
                 Log.LogError("ffmpeg at {Path} has no '{Filter}' filter. Use FFmpeg 6.1+ (e.g. gyan.dev essentials/full build).", path, Source.RequiredFilter);
                 return;
             }
@@ -177,7 +179,7 @@ public sealed class HostRuntime : IAsyncDisposable
         }
         catch (Exception ex)
         {
-            FfmpegProblem = "ffmpeg 실행 실패: " + ex.Message;
+            FfmpegProblem = L.T("ffmpeg 실행 실패: ", "Could not run ffmpeg: ") + ex.Message;
             Log.LogError(ex, "Could not run ffmpeg at {Path}", path);
         }
     }
@@ -224,8 +226,10 @@ public sealed class HostRuntime : IAsyncDisposable
             if (c.Caps.Screen is { ValueKind: System.Text.Json.JsonValueKind.Object } s
                 && s.TryGetProperty("displayHz", out var v) && v.TryGetInt32(out var hz) && hz > 0 && hz < Options.FrameRate * 0.8)
             {
-                return $"iPad가 {hz}Hz로 그리고 있어 {Options.FrameRate}fps를 다 보여 주지 못합니다. " +
-                       "iPad 설정 › 앱 › Safari › 고급 › Feature Flags에서 'Prefer Page Rendering Updates near 60fps'를 끄면 120Hz로 그릴 수 있습니다.";
+                return L.T($"iPad가 {hz}Hz로 그리고 있어 {Options.FrameRate}fps를 다 보여 주지 못합니다. " +
+                           "iPad 설정 › 앱 › Safari › 고급 › Feature Flags에서 'Prefer Page Rendering Updates near 60fps'를 끄면 120Hz로 그릴 수 있습니다.",
+                           $"The iPad draws at {hz} Hz, so it cannot show all {Options.FrameRate} fps. " +
+                           "Turn off 'Prefer Page Rendering Updates near 60fps' in iPad Settings › Apps › Safari › Advanced › Feature Flags to draw at 120 Hz.");
             }
         }
         return null;

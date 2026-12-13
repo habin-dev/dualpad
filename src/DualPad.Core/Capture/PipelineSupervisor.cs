@@ -119,7 +119,7 @@ public sealed class PipelineSupervisor
         if (_captureBlockedCount == 1)
             _log.LogInformation("Capture unavailable (locked screen, UAC prompt or display switch); waiting. ffmpeg said: {Message}",
                 message.Replace("\n", " | "));
-        LastError = "화면 캡처 불가 (잠금 화면/UAC/디스플레이 전환) — 대기 중";
+        LastError = L.T("화면 캡처 불가 (잠금 화면/UAC/디스플레이 전환) — 대기 중", "Screen capture unavailable (lock screen, UAC or display switch); waiting");
         LastErrorAt = DateTime.Now;
         SetState(PipelineState.CaptureBlocked, "waiting for capture (locked screen?)");
         var delay = _captureBlockedCount == 1 ? TimeSpan.FromSeconds(0.5) : TimeSpan.FromSeconds(Math.Min(5, _captureBlockedCount));

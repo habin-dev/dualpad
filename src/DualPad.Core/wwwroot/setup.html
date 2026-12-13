@@ -32,68 +32,70 @@
 </head>
 <body>
 <main>
-  <h1>DualPad 설정</h1>
-  <p class="sub">iPad를 PC의 보조 모니터로 쓰기 위한 1회 설정입니다. 각 단계는 끝나면 자동으로 확인됩니다.</p>
+  <!-- D6: Korean is written in the page; data-en holds the English (HTML) that setup.js puts in on a non-Korean iPad. -->
+  <h1 data-en="DualPad Setup">DualPad 설정</h1>
+  <p class="sub" data-en="One-time setup to use the iPad as a second monitor for the PC. Each step is checked automatically when it is done.">iPad를 PC의 보조 모니터로 쓰기 위한 1회 설정입니다. 각 단계는 끝나면 자동으로 확인됩니다.</p>
 
   <div class="card warn hidden" id="not-safari">
-    <h2>Safari에서 열어 주세요</h2>
-    <p>인증서 설치와 홈 화면 앱은 Safari에서만 됩니다. 아래 주소를 복사해 Safari에 붙여 넣으세요.</p>
-    <p><span class="mono" id="this-url"></span> <button class="btn small" id="copy-url" type="button">복사</button></p>
+    <h2 data-en="Please open this page in Safari">Safari에서 열어 주세요</h2>
+    <p data-en="Installing the certificate and the Home Screen app only work in Safari. Copy the address below and paste it into Safari.">인증서 설치와 홈 화면 앱은 Safari에서만 됩니다. 아래 주소를 복사해 Safari에 붙여 넣으세요.</p>
+    <p><span class="mono" id="this-url"></span> <button class="btn small" id="copy-url" type="button" data-en="Copy">복사</button></p>
   </div>
 
   <div class="card warn hidden" id="not-ipad">
-    <h2>이 페이지는 iPad에서 여세요</h2>
-    <p>PC의 트레이 아이콘 → <b>iPad 연결하기</b>를 누르면 나오는 QR 코드를 iPad 카메라로 찍으면 바로 열립니다.</p>
+    <h2 data-en="Open this page on the iPad">이 페이지는 iPad에서 여세요</h2>
+    <p data-en="On the PC, click the tray icon → &lt;b&gt;Connect an iPad&lt;/b&gt; and scan the QR code with the iPad's camera to open it.">PC의 트레이 아이콘 → <b>iPad 연결하기</b>를 누르면 나오는 QR 코드를 iPad 카메라로 찍으면 바로 열립니다.</p>
   </div>
 
   <div class="card done hidden" id="all-done">
-    <h2>✓ 인증서 설치 완료</h2>
-    <p>이제 디스플레이를 열고 홈 화면에 추가하세요.</p>
-    <a class="btn big" id="open-top" href="#">디스플레이 열기</a>
+    <h2 data-en="✓ Certificate installed">✓ 인증서 설치 완료</h2>
+    <p data-en="Now open the display and add it to the Home Screen.">이제 디스플레이를 열고 홈 화면에 추가하세요.</p>
+    <a class="btn big" id="open-top" href="#" data-en="Open the display">디스플레이 열기</a>
   </div>
 
   <div class="card step-card" id="s1">
-    <h2><span class="step">1</span>인증서 다운로드</h2>
-    <p>화면 전송은 보안 연결(HTTPS)에서만 동작해서, 이 PC가 만든 인증서를 iPad에 한 번 설치합니다.</p>
-    <a class="btn" id="dl" href="/ca.crt">인증서 다운로드</a>
-    <p class="muted">"구성 프로파일을 다운로드하려고 합니다" → <b>허용</b> → <b>닫기</b></p>
+    <h2 data-en="&lt;span class=&quot;step&quot;&gt;1&lt;/span&gt;Download the certificate"><span class="step">1</span>인증서 다운로드</h2>
+    <p data-en="The picture is sent only over a secure connection (HTTPS), so the iPad needs this PC's certificate, installed once.">화면 전송은 보안 연결(HTTPS)에서만 동작해서, 이 PC가 만든 인증서를 iPad에 한 번 설치합니다.</p>
+    <a class="btn" id="dl" href="/ca.crt" data-en="Download the certificate">인증서 다운로드</a>
+    <p class="muted" data-en="&quot;This website is trying to download a configuration profile&quot; → &lt;b&gt;Allow&lt;/b&gt; → &lt;b&gt;Close&lt;/b&gt;">"구성 프로파일을 다운로드하려고 합니다" → <b>허용</b> → <b>닫기</b></p>
   </div>
 
   <div class="card step-card" id="s2">
-    <h2><span class="step">2</span>설정 앱에서 설치</h2>
+    <h2 data-en="&lt;span class=&quot;step&quot;&gt;2&lt;/span&gt;Install it in the Settings app"><span class="step">2</span>설정 앱에서 설치</h2>
     <ol>
-      <li><span class="path">설정</span> 앱을 열면 맨 위에 <span class="path">프로파일이 다운로드됨</span>이 보입니다<br>
+      <li data-en="Open the &lt;span class=&quot;path&quot;&gt;Settings&lt;/span&gt; app: &lt;span class=&quot;path&quot;&gt;Profile Downloaded&lt;/span&gt; is at the top&lt;br&gt;
+        &lt;span class=&quot;muted&quot;&gt;(if not, &lt;span class=&quot;path&quot;&gt;Settings › General › VPN &amp;amp; Device Management&lt;/span&gt;)&lt;/span&gt;"><span class="path">설정</span> 앱을 열면 맨 위에 <span class="path">프로파일이 다운로드됨</span>이 보입니다<br>
         <span class="muted">(안 보이면 <span class="path">설정 › 일반 › VPN 및 기기 관리</span>)</span></li>
-      <li><span class="path">DualPad Local CA</span> (0.1 버전에서 만든 PC는 <span class="path">iPad Display Local CA</span>) → 오른쪽 위 <b>설치</b> → 암호 입력 → <b>설치</b> → <b>완료</b></li>
+      <li data-en="&lt;span class=&quot;path&quot;&gt;DualPad Local CA&lt;/span&gt; (&lt;span class=&quot;path&quot;&gt;iPad Display Local CA&lt;/span&gt; on a PC set up with version 0.1) → &lt;b&gt;Install&lt;/b&gt; at the top right → passcode → &lt;b&gt;Install&lt;/b&gt; → &lt;b&gt;Done&lt;/b&gt;"><span class="path">DualPad Local CA</span> (0.1 버전에서 만든 PC는 <span class="path">iPad Display Local CA</span>) → 오른쪽 위 <b>설치</b> → 암호 입력 → <b>설치</b> → <b>완료</b></li>
     </ol>
   </div>
 
   <div class="card step-card" id="s3">
-    <h2><span class="step">3</span>인증서 신뢰 켜기 <span class="muted">(가장 많이 빠뜨리는 단계)</span></h2>
+    <h2 data-en="&lt;span class=&quot;step&quot;&gt;3&lt;/span&gt;Turn on trust for the certificate &lt;span class=&quot;muted&quot;&gt;(the step most often missed)&lt;/span&gt;"><span class="step">3</span>인증서 신뢰 켜기 <span class="muted">(가장 많이 빠뜨리는 단계)</span></h2>
     <ol>
-      <li><span class="path">설정 › 일반 › 정보</span> → 맨 아래 <span class="path">인증서 신뢰 설정</span></li>
-      <li><span class="path">DualPad Local CA</span> 스위치를 <b>켜기</b> → <b>계속</b></li>
-      <li>이 페이지(Safari)로 돌아오면 자동으로 확인합니다.</li>
+      <li data-en="&lt;span class=&quot;path&quot;&gt;Settings › General › About&lt;/span&gt; → &lt;span class=&quot;path&quot;&gt;Certificate Trust Settings&lt;/span&gt; at the bottom"><span class="path">설정 › 일반 › 정보</span> → 맨 아래 <span class="path">인증서 신뢰 설정</span></li>
+      <li data-en="Turn &lt;b&gt;on&lt;/b&gt; the switch for &lt;span class=&quot;path&quot;&gt;DualPad Local CA&lt;/span&gt; → &lt;b&gt;Continue&lt;/b&gt;"><span class="path">DualPad Local CA</span> 스위치를 <b>켜기</b> → <b>계속</b></li>
+      <li data-en="Come back to this page (Safari) and it checks automatically.">이 페이지(Safari)로 돌아오면 자동으로 확인합니다.</li>
     </ol>
   </div>
 
   <div class="card step-card" id="s4">
-    <h2><span class="step">4</span>디스플레이 열고 홈 화면에 추가</h2>
-    <a class="btn" id="open" href="#">디스플레이 열기</a>
+    <h2 data-en="&lt;span class=&quot;step&quot;&gt;4&lt;/span&gt;Open the display and add it to the Home Screen"><span class="step">4</span>디스플레이 열고 홈 화면에 추가</h2>
+    <a class="btn" id="open" href="#" data-en="Open the display">디스플레이 열기</a>
     <ol>
-      <li>열린 화면에서 Safari의 <b>공유</b> 버튼(□↑) → <b>홈 화면에 추가</b> → <b>추가</b></li>
-      <li>홈 화면의 <b>DualPad</b> 아이콘으로 엽니다. 처음 한 번은 PC에 뜨는 창에서 <b>허용</b>을 누르세요.</li>
+      <li data-en="On the page that opens, tap Safari's &lt;b&gt;Share&lt;/b&gt; button (□↑) → &lt;b&gt;Add to Home Screen&lt;/b&gt; → &lt;b&gt;Add&lt;/b&gt;">열린 화면에서 Safari의 <b>공유</b> 버튼(□↑) → <b>홈 화면에 추가</b> → <b>추가</b></li>
+      <li data-en="Open it with the &lt;b&gt;DualPad&lt;/b&gt; icon on the Home Screen. The first time, click &lt;b&gt;Allow&lt;/b&gt; in the window that appears on the PC.">홈 화면의 <b>DualPad</b> 아이콘으로 엽니다. 처음 한 번은 PC에 뜨는 창에서 <b>허용</b>을 누르세요.</li>
     </ol>
   </div>
 
-  <p class="checkline"><span id="check">확인 중…</span> <button class="btn small ghost" id="check-btn" type="button">다시 확인</button></p>
+  <p class="checkline"><span id="check" data-en="Checking…">확인 중…</span> <button class="btn small ghost" id="check-btn" type="button" data-en="Check again">다시 확인</button></p>
 
   <div class="card">
-    <h2>참고</h2>
-    <p class="muted">주소: <span class="mono" id="url"></span></p>
-    <p class="muted">CA 지문(SHA-256): <span class="mono" id="fp">…</span></p>
-    <p class="muted">이 PC의 주소: <span class="mono" id="addrs">…</span></p>
-    <p class="muted">USB-C 이더넷 어댑터로 PC와 직접 연결하면 보통 169.254.x.x 주소가 됩니다. 주소가 바뀌어도 인증서는 자동으로 갱신되며 iPad에 다시 설치할 필요는 없습니다.</p>
+    <h2 data-en="Details">참고</h2>
+    <p class="muted"><span data-en="Address:">주소:</span> <span class="mono" id="url"></span></p>
+    <p class="muted"><span data-en="CA fingerprint (SHA-256):">CA 지문(SHA-256):</span> <span class="mono" id="fp">…</span></p>
+    <p class="muted"><span data-en="This PC's addresses:">이 PC의 주소:</span> <span class="mono" id="addrs">…</span></p>
+    <p class="muted" data-en="Connected directly to the PC with a USB-C Ethernet adapter, the address is usually 169.254.x.x. When the address changes the certificate is renewed automatically; it does not need to be installed on the iPad again.">USB-C 이더넷 어댑터로 PC와 직접 연결하면 보통 169.254.x.x 주소가 됩니다. 주소가 바뀌어도 인증서는 자동으로 갱신되며 iPad에 다시 설치할 필요는 없습니다.</p>
   </div>
 </main>
 <script src="/setup.js?v=__BUILD_ID__"></script>

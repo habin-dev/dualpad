@@ -1,4 +1,5 @@
 using System.Drawing;
+using DualPad.Core;
 using DualPad.Core.Security;
 
 namespace DualPad.Host;
@@ -16,7 +17,7 @@ internal sealed class PairingForm : Form
     public PairingForm(PairingRequest request, Action<string> approve, Action<string> deny)
     {
         _request = request;
-        Text = "DualPad — 새 iPad 연결 요청";
+        Text = L.T("DualPad — 새 iPad 연결 요청", "DualPad — New iPad wants to connect");
         Icon = AppIcons.Main;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
@@ -33,7 +34,8 @@ internal sealed class PairingForm : Form
         var root = new TableLayoutPanel { ColumnCount = 1, AutoSize = true, Dock = DockStyle.Fill };
         root.Controls.Add(new Label
         {
-            Text = "새 iPad가 이 PC의 화면을 보고 조작하려고 합니다.\niPad 화면에 보이는 코드가 아래와 같을 때만 허용하세요.",
+            Text = L.T("새 iPad가 이 PC의 화면을 보고 조작하려고 합니다.\niPad 화면에 보이는 코드가 아래와 같을 때만 허용하세요.",
+                "A new iPad wants to view and control this PC's screen.\nAllow it only if the iPad shows the same code as below."),
             AutoSize = true,
             MaximumSize = new Size(420, 0),
             Margin = new Padding(3, 0, 3, 12),
@@ -46,12 +48,12 @@ internal sealed class PairingForm : Form
             Anchor = AnchorStyles.None,
             Margin = new Padding(3, 4, 3, 8),
         });
-        root.Controls.Add(new Label { Text = $"주소: {request.Address}", AutoSize = true, Margin = new Padding(3, 4, 3, 0) });
+        root.Controls.Add(new Label { Text = L.T($"주소: {request.Address}", $"Address: {request.Address}"), AutoSize = true, Margin = new Padding(3, 4, 3, 0) });
         root.Controls.Add(_remaining);
 
         var buttons = new FlowLayoutPanel { FlowDirection = FlowDirection.RightToLeft, AutoSize = true, Dock = DockStyle.Fill, Margin = new Padding(0, 14, 0, 0) };
-        var allow = new Button { Text = "허용", AutoSize = true, MinimumSize = new Size(96, 32) };
-        var refuse = new Button { Text = "거부", AutoSize = true, MinimumSize = new Size(96, 32) };
+        var allow = new Button { Text = L.T("허용", "Allow"), AutoSize = true, MinimumSize = new Size(96, 32) };
+        var refuse = new Button { Text = L.T("거부", "Deny"), AutoSize = true, MinimumSize = new Size(96, 32) };
         allow.Click += (_, _) => { Decided = true; approve(request.DeviceId); Close(); };
         refuse.Click += (_, _) => { Decided = true; deny(request.DeviceId); Close(); };
         buttons.Controls.Add(allow);
@@ -78,7 +80,9 @@ internal sealed class PairingForm : Form
     private void UpdateRemaining()
     {
         var left = _request.ExpiresAt - DateTime.Now;
-        _remaining.Text = left > TimeSpan.Zero ? $"{(int)left.TotalSeconds}초 안에 응답하지 않으면 거부됩니다." : "시간이 지났습니다.";
+        _remaining.Text = left > TimeSpan.Zero
+            ? L.T($"{(int)left.TotalSeconds}초 안에 응답하지 않으면 거부됩니다.", $"Denied automatically in {(int)left.TotalSeconds} s.")
+            : L.T("시간이 지났습니다.", "Time is up.");
     }
 
     protected override void OnShown(EventArgs e)

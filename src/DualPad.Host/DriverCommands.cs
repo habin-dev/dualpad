@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using DualPad.Core;
 using DualPad.Core.Capture;
 
 namespace DualPad.Host;
@@ -68,14 +69,17 @@ internal static class DriverCommands
                w is >= 320 and <= 8192 && h is >= 320 and <= 8192;
     }
 
+    /// <summary>Returned by <see cref="AddResolutionElevated"/> when the user said no to the administrator prompt.</summary>
+    public const string Cancelled = "cancelled";
+
     /// <summary>
-    /// From the (non-elevated) tray app: runs "--add-resolution" elevated. Returns null on success, otherwise
-    /// a message for the user. Blocks until the elevated process ends, so call it off the UI thread.
+    /// From the (non-elevated) tray app: runs "--add-resolution" elevated. Returns null on success,
+    /// <see cref="Cancelled"/>, or a message for the user. Blocks until the elevated process ends, so call it off the UI thread.
     /// </summary>
     public static string? AddResolutionElevated(int width, int height)
     {
         var exe = Environment.ProcessPath;
-        if (string.IsNullOrEmpty(exe)) return "실행 파일 경로를 알 수 없습니다.";
+        if (string.IsNullOrEmpty(exe)) return L.T("실행 파일 경로를 알 수 없습니다.", "The program's path is unknown.");
         try
         {
             using var p = Process.Start(new ProcessStartInfo(exe, $"--add-resolution {width}x{height}")
@@ -84,18 +88,19 @@ internal static class DriverCommands
                 Verb = "runas",
                 WindowStyle = ProcessWindowStyle.Hidden,
             });
-            if (p == null) return "관리자 권한으로 실행하지 못했습니다.";
-            if (!p.WaitForExit(60_000)) return "시간 초과";
+            if (p == null) return L.T("관리자 권한으로 실행하지 못했습니다.", "Could not run as administrator.");
+            if (!p.WaitForExit(60_000)) return L.T("시간 초과", "Timed out");
             return p.ExitCode switch
             {
                 0 => null,
-                2 => "가상 모니터 드라이버가 설치되어 있지 않습니다. DualPad 설치 프로그램을 다시 실행하세요.",
-                _ => $"실패 (코드 {p.ExitCode}). 자세한 내용: {LogPath}",
+                2 => L.T("가상 모니터 드라이버가 설치되어 있지 않습니다. DualPad 설치 프로그램을 다시 실행하세요.",
+                    "The virtual display driver is not installed. Run the DualPad installer again."),
+                _ => L.T($"실패 (코드 {p.ExitCode}). 자세한 내용: {LogPath}", $"Failed (code {p.ExitCode}). Details: {LogPath}"),
             };
         }
         catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
         {
-            return "취소됨";
+            return Cancelled;
         }
     }
 

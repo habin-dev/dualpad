@@ -370,7 +370,7 @@ async function main() {
   const lanIp = Object.values(os.networkInterfaces()).flat()
     .find(a => a && a.family === 'IPv4' && !a.internal && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.)/.test(a.address))?.address;
   await step('setup wizard detects the trusted certificate (and the PC sees the progress)', async () => {
-    const ctx8 = await browser.newContext({ ignoreHTTPSErrors: true });
+    const ctx8 = await browser.newContext({ ignoreHTTPSErrors: true, locale: 'ko-KR' });
     const p8 = await ctx8.newPage();
     const host = lanIp || '127.0.0.1';
     await p8.goto(`http://${host}:${HTTP}/setup`);
@@ -387,7 +387,7 @@ async function main() {
   });
 
   await step('Safari tab shows the add-to-home-screen guide instead of connecting', async () => {
-    const ctx9 = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 1024, height: 768 } });
+    const ctx9 = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 1024, height: 768 }, locale: 'ko-KR' });
     await ctx9.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: false }));
     const p9 = await ctx9.newPage();
     await p9.goto(base + '/');
@@ -401,6 +401,21 @@ async function main() {
     await ctx9.close();
   });
 
+  // D6: an iPad in another language gets English pages (the steps above ran in Korean).
+  await step('English iPad: setup page and Safari-tab guide in English', async () => {
+    const ctx = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 1024, height: 768 }, locale: 'en-US' });
+    await ctx.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: false }));
+    const p = await ctx.newPage();
+    await p.goto(`http://127.0.0.1:${HTTP}/setup`);
+    await waitFor('trusted (English)', async () => (await p.textContent('#check')).includes('trusted'));
+    if ((await p.textContent('h1')) !== 'DualPad Setup') throw new Error('setup page title not in English');
+    if (await p.evaluate(() => /[가-힣]/.test(document.body.innerText))) throw new Error('Korean text left on the English setup page');
+    await p.goto(base + '/');
+    await waitFor('guide (English)', async () => (await p.textContent('#status-title')).includes('Home Screen'));
+    if ((await p.textContent('#status-action')) !== 'Just use it in Safari') throw new Error('guide button not in English');
+    await ctx.close();
+  });
+
   // D1: device approval. A new iPad gets nothing (no video, no virtual display) until it is allowed on the PC.
   await stopServer();
   startServer(['--pairing', '--fake-displays', '--virtual-off', '1']);
@@ -411,7 +426,7 @@ async function main() {
   const statusText = p => p.evaluate(() => document.getElementById('status-title').textContent + ' | ' + document.getElementById('status-code').textContent);
 
   await step('device approval: unknown iPad waits, approve streams, remembered, revoke and deny', async () => {
-    const ctx7 = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 1024, height: 768 }, deviceScaleFactor: 2, hasTouch: true });
+    const ctx7 = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 1024, height: 768 }, deviceScaleFactor: 2, hasTouch: true, locale: 'ko-KR' });
     const p7 = await ctx7.newPage();
     await p7.goto(base + '/');
     const req = await waitFor('pending request', async () => { const s = await pairing(); return s.pending.length === 1 && s.pending[0]; });

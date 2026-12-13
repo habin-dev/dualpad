@@ -173,6 +173,9 @@ public sealed class DisplayManager
     /// <summary>Human-readable problem with the resolution match, or null when it matches.</summary>
     public string? ResolutionWarning { get; private set; }
 
+    /// <summary>True while the warning is that the virtual display has no mode for the iPad (the tray offers to add one).</summary>
+    public bool ModeMissing { get; private set; }
+
     /// <summary>
     /// Raised (once per size) when the virtual display has no mode for the iPad's resolution, so the host can
     /// offer to add it to the driver's settings. Arguments: width, height.
@@ -273,7 +276,9 @@ public sealed class DisplayManager
             }
             if (mode == null)
             {
-                ResolutionWarning = $"가상 디스플레이({d.ShortName})에 {w}x{h} 모드가 없습니다. 트레이 메뉴의 'iPad 해상도 추가'로 추가하세요.";
+                ResolutionWarning = L.T($"가상 디스플레이({d.ShortName})에 {w}x{h} 모드가 없습니다. 트레이 메뉴의 'iPad 해상도 추가'로 추가하세요.",
+                    $"The virtual display ({d.ShortName}) has no {w}x{h} mode. Add it with 'Add the iPad resolution' in the tray menu.");
+                ModeMissing = true;
                 LogWarningOnce($"Virtual display {d.ShortName} offers no {w}x{h} mode (available: {string.Join(", ", modes.Take(12))}). Add it to vdd_settings.xml.");
                 if (_missingReported.Add((w, h))) ResolutionMissing?.Invoke(w, h);
                 return;
@@ -285,6 +290,7 @@ public sealed class DisplayManager
                 _log.LogInformation("Switched {Display} from {Old}x{OldH}@{OldHz}Hz to {Mode} to match the iPad",
                     d.ShortName, d.Width, d.Height, d.RefreshHz, mode.Value);
                 ResolutionWarning = null;
+                ModeMissing = false;
                 _lastFailedSet = null;
                 LastChoice = DisplaySelector.Choose(_options.Display, Refresh());
                 ModeChanged?.Invoke($"{d.ShortName} -> {mode.Value}");
@@ -292,7 +298,8 @@ public sealed class DisplayManager
             else
             {
                 _lastFailedSet = (d.DeviceName, mode.Value, DateTime.UtcNow);
-                ResolutionWarning = $"{d.ShortName}를 {mode.Value}로 바꾸지 못했습니다: {error}";
+                ResolutionWarning = L.T($"{d.ShortName}를 {mode.Value}로 바꾸지 못했습니다: {error}", $"Could not switch {d.ShortName} to {mode.Value}: {error}");
+                ModeMissing = false;
                 _log.LogWarning("Could not switch {Display} to {Mode}: {Error}", d.ShortName, mode.Value, error);
             }
         }
@@ -300,19 +307,19 @@ public sealed class DisplayManager
 
     private void UpdateWarning(DisplayOutput? d)
     {
-        if (d == null || ClientResolution is not { } want)
+        if (d == null || ClientResolution is not { } want || (d.Width == want.Width && d.Height == want.Height))
         {
             ResolutionWarning = null;
+            ModeMissing = false;
             return;
         }
-        if (d.Width == want.Width && d.Height == want.Height)
-        {
-            ResolutionWarning = null;
-            return;
-        }
+        // A virtual display with AutoResolution keeps the warning (and ModeMissing) from the last mode switch.
+        if (!d.IsVirtual || !_options.AutoResolution) ModeMissing = false;
         ResolutionWarning = d.IsVirtual
-            ? (_options.AutoResolution ? ResolutionWarning : $"가상 디스플레이 {d.Width}x{d.Height} ≠ iPad {want.Width}x{want.Height} (AutoResolution 꺼짐)")
-            : $"미러링 중: {d.ShortName} {d.Width}x{d.Height}를 iPad {want.Width}x{want.Height}에 맞춰 늘려 표시합니다 (선명하게 보려면 가상 디스플레이 사용).";
+            ? (_options.AutoResolution ? ResolutionWarning : L.T($"가상 디스플레이 {d.Width}x{d.Height} ≠ iPad {want.Width}x{want.Height} (AutoResolution 꺼짐)",
+                $"Virtual display {d.Width}x{d.Height} ≠ iPad {want.Width}x{want.Height} (AutoResolution off)"))
+            : L.T($"미러링 중: {d.ShortName} {d.Width}x{d.Height}를 iPad {want.Width}x{want.Height}에 맞춰 늘려 표시합니다 (선명하게 보려면 가상 디스플레이 사용).",
+                $"Mirroring: {d.ShortName} {d.Width}x{d.Height} is stretched to the iPad's {want.Width}x{want.Height} (use the virtual display for a sharp picture).");
     }
 
     private void LogWarningOnce(string message)

@@ -1,6 +1,6 @@
 {
   "name": "DualPad",
-  "short_name": "Display",
+  "short_name": "DualPad",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
