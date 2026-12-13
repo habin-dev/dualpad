@@ -21,12 +21,6 @@ public sealed class DdaGrabSource : ICaptureSource
     // works when the encoder and the captured output live on different adapters, e.g. hybrid laptops).
     private const string Download = "hwdownload,format=bgra,format=nv12";
 
-    // Middle ground: the GPU converts BGRA to NV12 (D3D11 video processor, FFmpeg 8+), then the smaller NV12
-    // frame is downloaded. Less than half the bytes over the bus and no CPU colour conversion: at 2752x1936@60
-    // the CPU path above made fast mouse moves stutter on an Iris Xe laptop.
-    private const string GpuNv12 = "scale_d3d11=format=nv12,hwdownload,format=nv12";
-    private const string GpuNv12Filter = "scale_d3d11";
-
     public string Description => "ddagrab (DXGI Desktop Duplication)";
 
     public string? RequiredFilter => "ddagrab";
@@ -86,13 +80,10 @@ public sealed class DdaGrabSource : ICaptureSource
         var list = new List<EncoderProfile>
         {
             new($"{c}_nvenc", $"{c}_nvenc", codec, EncoderVendor.Nvenc, null),
-            new($"{c}_nvenc/nv12", $"{c}_nvenc", codec, EncoderVendor.Nvenc, GpuNv12, GpuNv12Filter),
             new($"{c}_nvenc/dl", $"{c}_nvenc", codec, EncoderVendor.Nvenc, Download),
             new($"{c}_amf", $"{c}_amf", codec, EncoderVendor.Amf, null),
-            new($"{c}_amf/nv12", $"{c}_amf", codec, EncoderVendor.Amf, GpuNv12, GpuNv12Filter),
             new($"{c}_amf/dl", $"{c}_amf", codec, EncoderVendor.Amf, Download),
             new($"{c}_qsv", $"{c}_qsv", codec, EncoderVendor.Qsv, "hwmap=derive_device=qsv,format=qsv"),
-            new($"{c}_qsv/nv12", $"{c}_qsv", codec, EncoderVendor.Qsv, GpuNv12, GpuNv12Filter),
             new($"{c}_qsv/dl", $"{c}_qsv", codec, EncoderVendor.Qsv, Download),
         };
         if (codec == VideoCodec.H264)
