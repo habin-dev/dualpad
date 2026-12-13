@@ -3,6 +3,14 @@
 // trusts the local CA (an HTTPS request to the display port succeeds) and highlights the step the user is on.
 (async () => {
   const $ = id => document.getElementById(id);
+  // D6: the page is written in Korean; on a non-Korean iPad each element's data-en (our own static HTML) replaces it.
+  const KO = /^ko\b/i.test(navigator.language || '');
+  const T = (ko, en) => (KO ? ko : en);
+  if (!KO) {
+    document.documentElement.lang = 'en';
+    document.title = 'DualPad Setup';
+    for (const el of document.querySelectorAll('[data-en]')) el.innerHTML = el.dataset.en;
+  }
   let info = { httpsPort: 8443 };
   try { info = await (await fetch('/api/info', { cache: 'no-store' })).json(); } catch { }
   const url = `https://${location.hostname}:${info.httpsPort}/`;
@@ -20,7 +28,7 @@
     $('not-safari').classList.remove('hidden');
     $('this-url').textContent = location.href;
     $('copy-url').addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText(location.href); $('copy-url').textContent = '복사됨'; } catch { }
+      try { await navigator.clipboard.writeText(location.href); $('copy-url').textContent = T('복사됨', 'Copied'); } catch { }
     });
   }
   if (!isIpad) $('not-ipad').classList.remove('hidden');
@@ -53,13 +61,14 @@
       if (!r.ok) throw new Error('HTTP ' + r.status);
       trusted = true;
       el.className = 'ok';
-      el.textContent = '✓ 인증서가 설치되고 신뢰되었습니다.';
+      el.textContent = T('✓ 인증서가 설치되고 신뢰되었습니다.', '✓ The certificate is installed and trusted.');
     } catch {
       trusted = false;
       el.className = 'bad';
       el.textContent = downloaded()
-        ? '아직 신뢰되지 않았습니다. 설정 앱에서 2·3단계를 마치고 돌아오세요 (자동으로 다시 확인합니다).'
-        : '아직 인증서가 없습니다. 1단계부터 시작하세요.';
+        ? T('아직 신뢰되지 않았습니다. 설정 앱에서 2·3단계를 마치고 돌아오세요 (자동으로 다시 확인합니다).',
+          'Not trusted yet. Finish steps 2 and 3 in the Settings app and come back (it checks again automatically).')
+        : T('아직 인증서가 없습니다. 1단계부터 시작하세요.', 'No certificate yet. Start with step 1.');
     } finally {
       checking = false;
       render();
