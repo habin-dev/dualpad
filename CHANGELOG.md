@@ -6,6 +6,8 @@ CI가 설치 파일과 함께 릴리스를 만듭니다 ([개발 문서](docs/GU
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-13
+
 ### 바뀜
 - **이름을 iPad Display에서 DualPad로 변경** (Apple 상표를 피한 고유 이름). 저장소, 앱(`DualPad.exe`), 설치 파일(`DualPadSetup.exe`),
   데이터 폴더(`%LOCALAPPDATA%\DualPad`)가 새 이름을 씁니다. 0.1.x에서 업데이트하면 설정, 인증서, 허용한 iPad를 그대로 옮기고
