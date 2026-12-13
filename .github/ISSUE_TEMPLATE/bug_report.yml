@@ -6,7 +6,7 @@ body:
     id: what
     attributes:
       label: 무슨 일이 있었나요? / What happened?
-      description: 무엇을 했고, 무엇을 기대했고, 실제로 어떻게 됐는지
+      description: 무엇을 했고, 무엇을 기대했고, 실제로 어떻게 됐는지 / What you did, what you expected, what happened instead
     validations:
       required: true
   - type: input
@@ -27,4 +27,4 @@ body:
     id: diag
     attributes:
       label: 진단 정보 / Diagnostics
-      description: 트레이 메뉴 › 진단 정보 저장 으로 만든 zip을 끌어다 놓아 주세요 (PC 이름과 네트워크 주소 포함, 인증서 개인 키는 없음).
+      description: 트레이 메뉴 › 진단 정보 저장 으로 만든 zip을 끌어다 놓아 주세요 (PC 이름과 네트워크 주소 포함, 인증서 개인 키는 없음). / Drop the zip from tray menu › Save diagnostics here (it contains your PC name and network addresses, no private keys).

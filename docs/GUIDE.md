@@ -1,6 +1,6 @@
 # DualPad 자세한 안내
 
-[← README](../README.md) · 처음 쓰는 분은 README의 설치·연결 순서만 보셔도 됩니다.
+[← README](../README.ko.md) · 처음 쓰는 분은 README의 설치·연결 순서만 보셔도 됩니다.
 이 문서는 기능별 자세한 동작, 설정 파일, 문제 해결, 개발 정보를 모은 것입니다.
 
 iPad 쪽은 Mac 없이 쓸 수 있도록 Safari 웹 앱(홈 화면에 추가하는 PWA)입니다.

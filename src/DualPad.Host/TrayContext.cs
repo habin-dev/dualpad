@@ -467,8 +467,11 @@ internal sealed class TrayContext : ApplicationContext
         if (_updates.Available is { } u) OpenUrl(u.PageUrl);
     }
 
-    // README "후원" section; the anchor is percent-encoded so every browser opens it.
-    private static string DonateUrl => $"https://github.com/{UpdateChecker.Repository}#{Uri.EscapeDataString("후원")}";
+    // The README's donation section: English README.md "Donate", Korean README.ko.md "후원" (anchor percent-encoded
+    // so every browser opens it).
+    private static string DonateUrl => L.T(
+        $"https://github.com/{UpdateChecker.Repository}/blob/main/README.ko.md#{Uri.EscapeDataString("후원")}",
+        $"https://github.com/{UpdateChecker.Repository}#donate");
 
     private static string IPads(int n) => n == 1 ? "1 iPad" : $"{n} iPads";
 
