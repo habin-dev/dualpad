@@ -1,6 +1,6 @@
 name: 호환성 보고 / Compatibility report
 description: 내 PC·iPad에서 잘 되는지(또는 안 되는지) 알려 주세요. Tell us whether it works on your hardware.
-title: "[호환성] "
+title: "[호환성 / Compatibility] "
 labels: ["compatibility"]
 body:
   - type: markdown
@@ -22,7 +22,7 @@ body:
     id: version
     attributes:
       label: DualPad 버전 / Version
-      description: 트레이 메뉴 › DualPad 정보
+      description: 트레이 메뉴 › DualPad 정보 / tray menu › About DualPad
       placeholder: "0.2.0"
     validations:
       required: true
@@ -37,7 +37,7 @@ body:
     id: gpu
     attributes:
       label: 그래픽 카드 / Graphics
-      description: 장치 관리자 › 디스플레이 어댑터에 보이는 것 모두 (노트북이면 내장 + 외장)
+      description: 장치 관리자 › 디스플레이 어댑터에 보이는 것 모두 (노트북이면 내장 + 외장) / Everything under Device Manager › Display adapters (on a laptop, both GPUs)
       placeholder: "Intel Iris Xe + NVIDIA GeForce MX450"
     validations:
       required: true
@@ -70,7 +70,7 @@ body:
     id: details
     attributes:
       label: 문제나 메모 / Problems or notes
-      description: 사용한 인코더(설정 창 상태 줄), 지연, 화질 등
+      description: 사용한 인코더(설정 창 상태 줄), 지연, 화질 등 / The encoder in use (status line of the settings window), latency, picture quality, …
   - type: markdown
     attributes:
       value: |

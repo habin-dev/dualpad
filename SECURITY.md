@@ -1,4 +1,20 @@
-# 보안 문제 알리기
+# Reporting security issues / 보안 문제 알리기
+
+## English
+
+DualPad sends the PC screen to iPads on the same network and lets an allowed iPad control the PC.
+Please report problems like these **privately, not in a public issue**:
+
+- a device that was not allowed can see the screen or control the PC
+- weaknesses in the local CA and certificates, device approval, or the installer (which runs as administrator)
+- vulnerabilities involving the bundled programs (ffmpeg, the virtual display driver)
+
+**How**: the repository's **Security** tab → **Report a vulnerability** (private report on GitHub).
+Please include how to reproduce it, the impact, and the version (tray menu › About DualPad).
+
+Once confirmed, a fixed version is released first and the details are published afterwards. Only the latest release is supported.
+
+## 한국어
 
 DualPad는 같은 네트워크의 iPad에 PC 화면을 보내고, 허용한 iPad가 PC를 조작하게 합니다.
 그래서 다음과 같은 문제는 **공개 이슈로 올리지 말고** 비공개로 알려 주세요.
