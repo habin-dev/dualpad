@@ -142,8 +142,11 @@ public static class FfmpegCommand
         {
             "-g", gopFrames.ToString(System.Globalization.CultureInfo.InvariantCulture),
             "-bf", "0",
-            // Time-based keyframes too: with dup_frames=0 frame counts do not track wall time.
-            "-force_key_frames", $"expr:gte(t,n_forced*{gopSec})",
+            // Time-based keyframes too: with dup_frames=0 frame counts do not track wall time. Measured from the
+            // previous forced keyframe, not as n_forced*gop: after an idle stretch (static screen, cursor on another
+            // monitor) that would force a keyframe on every frame until n_forced caught up with the clock, a burst of
+            // full frames right when the picture starts moving again.
+            "-force_key_frames", $"expr:if(isnan(prev_forced_t),1,gte(t,prev_forced_t+{gopSec}))",
             "-fps_mode", "passthrough",
         });
         if (probe) args.AddRange(new[] { "-frames:v", "3" });
