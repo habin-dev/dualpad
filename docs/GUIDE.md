@@ -115,7 +115,7 @@ CI를 통과한 빌드는 `DualPad.exe` 하나로도 올라갑니다. 이 경우
 | 개발 중 (작업 브랜치, 테스트용) | <https://github.com/habin-dev/dualpad/releases/download/dev/DualPad.exe> |
 
 받은 파일로 기존 `DualPad.exe`를 덮어쓰면 됩니다 (실행 중이면 트레이에서 먼저 종료).
-어떤 커밋의 빌드인지는 [Releases](https://github.com/habin-dev/dualpad/releases) 페이지에, 실행 중인 버전은 로그 첫 줄(`host 0.3.0+<커밋>`)에 나옵니다.
+어떤 커밋의 빌드인지는 [Releases](https://github.com/habin-dev/dualpad/releases) 페이지에, 실행 중인 버전은 로그 첫 줄(`host 0.3.1+<커밋>`)에 나옵니다.
 보조 스크립트(`allow-firewall.ps1`, `collect-logs.ps1`)도 같은 Releases 페이지에 있습니다.
 
 ### 방법 C: PC에서 직접 빌드
