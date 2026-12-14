@@ -190,14 +190,14 @@ public class DisplayTests
         var p = same.Candidates(VideoCodec.H264).First(c => c.Id == "libx264");
         var a0 = FfmpegCommand.Build(same, p, o, probe: false);
         Assert.Contains("-f", a0);
-        Assert.Contains("ddagrab=output_idx=2:framerate=60:dup_frames=0:draw_mouse=1", a0);
+        Assert.Contains("ddagrab=output_idx=2:framerate=60:dup_frames=1:draw_mouse=1", a0);
         Assert.Contains("-vf", a0);
 
         var other = new DdaGrabSource(() => new CaptureTarget(1, 0));
         var a1 = FfmpegCommand.Build(other, p, o, probe: false);
         Assert.Equal("d3d11va=dda:1", a1[a1.IndexOf("-init_hw_device") + 1]);
         Assert.Equal("dda", a1[a1.IndexOf("-filter_hw_device") + 1]);
-        Assert.Equal("ddagrab=output_idx=0:framerate=60:dup_frames=0:draw_mouse=1,hwdownload,format=bgra,format=yuv420p[v]",
+        Assert.Equal("ddagrab=output_idx=0:framerate=60:dup_frames=1:draw_mouse=1,hwdownload,format=bgra,format=yuv420p[v]",
             a1[a1.IndexOf("-filter_complex") + 1]);
         Assert.Equal("[v]", a1[a1.IndexOf("-map") + 1]);
         Assert.DoesNotContain("-vf", a1);

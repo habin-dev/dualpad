@@ -62,7 +62,7 @@ public class CommandTests
     public void DdaGrabUsesDupFramesZeroExceptForProbe()
     {
         var src = new DdaGrabSource();
-        var o = new HostOptions { OutputIndex = 1, FrameRate = 60 }.Normalize();
+        var o = new HostOptions { OutputIndex = 1, FrameRate = 60, KeepStreamAlive = false }.Normalize();
         var p = src.Candidates(VideoCodec.H264)[0];
         var run = FfmpegCommand.Build(src, p, o, probe: false);
         var probe = FfmpegCommand.Build(src, p, o, probe: true);
@@ -81,7 +81,8 @@ public class CommandTests
     public void KeepStreamAliveRepeatsFrames()
     {
         var src = new DdaGrabSource();
-        var o = new HostOptions { OutputIndex = 0, FrameRate = 60, KeepStreamAlive = true }.Normalize();
+        var o = new HostOptions { OutputIndex = 0, FrameRate = 60 }.Normalize();
+        Assert.True(o.KeepStreamAlive);   // on by default
         var run = FfmpegCommand.Build(src, src.Candidates(VideoCodec.Hevc)[0], o, probe: false);
         Assert.Contains("ddagrab=output_idx=0:framerate=60:dup_frames=1:draw_mouse=1", run);
     }

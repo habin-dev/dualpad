@@ -45,8 +45,9 @@ public sealed class DdaGrabSource : ICaptureSource
 
     public IReadOnlyList<string> InputArgs(HostOptions o, bool probe)
     {
-        // dup_frames=0: only emit frames when the desktop changes (static desktop = ~0 bandwidth).
-        // The probe needs frames immediately even on a static desktop, so it duplicates.
+        // dup_frames=1 (KeepStreamAlive, the default): repeat frames on a still desktop, so the first change after
+        // it is not held back on the PC until a later frame. dup_frames=0 only emits frames when the desktop
+        // changes (static desktop = ~0 bandwidth). The probe needs frames immediately, so it always duplicates.
         return new[] { "-f", "lavfi", "-i", Graph(o, probe, Target(o).Output) };
     }
 

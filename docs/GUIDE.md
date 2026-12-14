@@ -8,7 +8,7 @@ iPad 쪽은 Mac 없이 쓸 수 있도록 Safari 웹 앱(홈 화면에 추가하�
 ```
 Windows 호스트 (C# .NET 8 트레이 앱)                                     iPad (Safari PWA)
 ┌──────────────────────────────────────────────────────────┐        ┌───────────────────────────┐
-│ ffmpeg: ddagrab(GPU, dup_frames=0) → NVENC/AMF/QSV/x264  │        │ WebSocket                 │
+│ ffmpeg: ddagrab(GPU, dup_frames=1) → NVENC/AMF/QSV/x264  │        │ WebSocket                 │
 │        → FLV(stdout)                                     │        │   → WebCodecs VideoDecoder│
 │ FlvReader → StreamHub(GOP 캐시) → 클라이언트별 송신 큐   │─ wss ─▶│   → <canvas>              │
 │ Kestrel: HTTP 8080(인증서 설치) / HTTPS 8443(앱 + /ws)   │◀─ ping/로그/통계 ─│ 자동 재연결 │
@@ -376,7 +376,7 @@ iPad 화면을 만지면 PC 마우스로 동작합니다 (캡처 중인 모니�
 | `BitrateMbps` | 30 | 비트레이트 상한 (`custom`일 때만 사용) |
 | `Quality` | 20 | 고정 품질 값(cq/crf). 낮을수록 선명하고 커짐 (`custom`일 때만 사용) |
 | `GopSeconds` | 1.0 | 키프레임 간격(초) |
-| `KeepStreamAlive` | false | 실험: 화면이 안 바뀌어도 프레임을 계속 보냄 (ddagrab `dup_frames=1`). 멈춰 있던 화면이 바뀔 때의 지연이 무언가 쉬고 있다가 깨어나느라 생기는지 확인용 |
+| `KeepStreamAlive` | true | 화면이 안 바뀌어도 프레임을 계속 보냄 (ddagrab `dup_frames=1`). 끄면(`dup_frames=0`) 멈춰 있던 화면이 처음 바뀔 때 그 프레임이 PC에서 다음 프레임이 올 때까지 붙잡혀 0.5~2초 늦게 나타남(hevc_nvenc에서 측정). 켜 두면 iPad가 연결된 동안 인코더와 iPad 디코더가 쉬지 않음. 설정 창의 "화면이 멈춰 있어도 계속 전송"과 같음 |
 | `IdleStopSeconds` | 30 | 클라이언트가 모두 끊기고 이 시간이 지나면 ffmpeg 중지 |
 | `StallRestartSeconds` | 90 | 클라이언트가 있는데 이 시간 동안 프레임이 없으면 ffmpeg 재시작 (0=끔) |
 | `MaxQueueDelayMs` / `MaxQueueBytes` | 150 / 6MB | 혼잡 판단 기준. 넘으면 다음 키프레임까지 프레임 버림 |
