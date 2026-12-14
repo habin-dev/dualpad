@@ -16,6 +16,9 @@
   const OVERLOAD_MS = 1000;
   const HARD_QUEUE_CAP = 240;
   const STATS_MS = 5000;
+  // A frame that arrives after this long without frames ends an idle stretch (static screen): latency is
+  // measured and logged per stage for those, since that is when a delay is easiest to see.
+  const IDLE_GAP_MS = 250;
 
   const canvas = document.getElementById('screen');
   const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true });
@@ -103,6 +106,13 @@
     stats: { rxFrames: 0, rxBytes: 0, decoded: 0, drawn: 0, dropped: 0, coalesced: 0, reconnects: 0, resyncs: 0 },
     perf: newPerf(),
     decodeStart: new Map(),
+    pendingMeta: null,
+    // Host clock minus ours (ms), from the pong with the lowest round trip; null until the first pong.
+    clockOff: null,
+    clockRtt: Infinity,
+    clockAt: 0,
+    lastRxAt: 0,
+    lastIdleLog: 0,
     lastSlowLog: 0,
     lastScreenKey: '',
     window: { t: performance.now(), rxFrames: 0, rxBytes: 0, drawn: 0 },
@@ -112,7 +122,8 @@
   // Timing accumulators for one stats window (ms): decode = chunk submitted -> frame out of the decoder,
   // rafWait = frame out -> drawn on the next animation frame, draw = drawImage duration.
   function newPerf() {
-    return { decN: 0, decSum: 0, decMax: 0, waitN: 0, waitSum: 0, waitMax: 0, drawN: 0, drawSum: 0, drawMax: 0 };
+    return { decN: 0, decSum: 0, decMax: 0, waitN: 0, waitSum: 0, waitMax: 0, drawN: 0, drawSum: 0, drawMax: 0,
+      netN: 0, netSum: 0, netMax: 0, idleN: 0, idleSum: 0, idleMax: 0 };
   }
   function perfSummary(p) {
     const avg = (sum, n) => (n ? +(sum / n).toFixed(1) : 0);
@@ -120,6 +131,9 @@
       decodeMs: avg(p.decSum, p.decN), decodeMaxMs: +p.decMax.toFixed(1),
       rafWaitMs: avg(p.waitSum, p.waitN), rafWaitMaxMs: +p.waitMax.toFixed(1),
       drawMs: avg(p.drawSum, p.drawN), drawMaxMs: +p.drawMax.toFixed(1),
+      // host -> iPad (host queue + network), and arrival -> on screen for frames after an idle stretch
+      netMs: avg(p.netSum, p.netN), netMaxMs: +p.netMax.toFixed(1),
+      idleFrames: p.idleN, idleMs: avg(p.idleSum, p.idleN), idleMaxMs: +p.idleMax.toFixed(1),
     };
   }
 
@@ -297,7 +311,17 @@
         break;
       case 'pong': {
         const t0 = state.pingSent.get(m.id);
-        if (t0 !== undefined) { state.rtt = performance.now() - t0; state.pingSent.delete(m.id); }
+        if (t0 !== undefined) {
+          const now = performance.now();
+          state.rtt = now - t0;
+          state.pingSent.delete(m.id);
+          // Line up with the host clock using the fastest round trip (refreshed every 30 s for drift).
+          if (typeof m.st === 'number' && (state.rtt <= state.clockRtt || now - state.clockAt > 30000)) {
+            state.clockOff = m.st / 1000 - (t0 + now) / 2;
+            state.clockRtt = state.rtt;
+            state.clockAt = now;
+          }
+        }
         break;
       }
       case 'notice':
@@ -411,6 +435,14 @@
     const key = (dv.getUint8(1) & 1) === 1;
     const gen = dv.getUint32(4, true);
     const ts = dv.getFloat64(8, true);
+    const captureLag = dv.getUint16(2, true);
+    const rxAt = performance.now();
+    const gap = state.lastRxAt ? rxAt - state.lastRxAt : 0;
+    state.lastRxAt = rxAt;
+    // Host -> iPad: time since the host got the frame from the encoder (queue + network). Only as good as the
+    // clock alignment (± half the best round trip).
+    const net = state.clockOff === null ? null : Math.max(0, rxAt + state.clockOff - ts / 1000);
+    if (net !== null) { const p = state.perf; p.netN++; p.netSum += net; if (net > p.netMax) p.netMax = net; }
     state.stats.rxFrames++;
     state.stats.rxBytes += buf.byteLength;
     state.window.rxFrames++;
@@ -434,7 +466,7 @@
     if (key) { state.waitingKey = false; if (!state.keySentAt) state.keySentAt = performance.now(); }
     try {
       if (state.decodeStart.size > 300) state.decodeStart.clear();
-      state.decodeStart.set(ts, performance.now());
+      state.decodeStart.set(ts, { t0: performance.now(), rxAt, gap, captureLag, net });
       d.decode(new EncodedVideoChunk({ type: key ? 'key' : 'delta', timestamp: ts, data: new Uint8Array(buf, HEADER) }));
     } catch (e) {
       onDecoderError(d, e);
@@ -447,14 +479,16 @@
     const now = performance.now();
     state.lastOutputAt = now;
     state.hevcErrors = 0;
-    const t0 = state.decodeStart.get(frame.timestamp);
-    if (t0 !== undefined) {
+    const meta = state.decodeStart.get(frame.timestamp);
+    if (meta !== undefined) {
       state.decodeStart.delete(frame.timestamp);
-      const p = state.perf, ms = now - t0;
+      const p = state.perf, ms = now - meta.t0;
       p.decN++; p.decSum += ms; if (ms > p.decMax) p.decMax = ms;
+      meta.decode = ms;
     }
     if (state.pendingFrame) { state.pendingFrame.close(); state.stats.coalesced++; }
     state.pendingFrame = frame;
+    state.pendingMeta = meta || null;
     state.pendingAt = now;
     if (!state.rafPending) { state.rafPending = true; requestAnimationFrame(render); }
   }
@@ -513,6 +547,8 @@
     const f = state.pendingFrame;
     if (!f) return;
     state.pendingFrame = null;
+    const meta = state.pendingMeta;
+    state.pendingMeta = null;
     const p = state.perf;
     const t0 = performance.now();
     const wait = t0 - state.pendingAt;
@@ -525,8 +561,23 @@
     state.shownFrame = f;
     state.stats.drawn++;
     state.window.drawn++;
+    if (meta && meta.gap >= IDLE_GAP_MS) logIdleFrame(meta, wait, drawMs);
     if (!state.hasPicture) { state.hasPicture = true; }
     if (!state.connecting && state.ws && state.ws.readyState === WebSocket.OPEN) clearStatus();
+  }
+
+  // A frame after an idle stretch: where did its time go? Logged (at most once a second) so a diagnostics
+  // report shows whether a delay comes from the PC, the network or the iPad.
+  function logIdleFrame(meta, wait, drawMs) {
+    const now = performance.now();
+    const onScreen = now - meta.rxAt;
+    const p = state.perf;
+    p.idleN++; p.idleSum += onScreen; if (onScreen > p.idleMax) p.idleMax = onScreen;
+    if (now - state.lastIdleLog < 1000) return;
+    state.lastIdleLog = now;
+    const r = v => (v === null || v === undefined ? '?' : Math.round(v));
+    log('info', `latency after ${r(meta.gap)} ms idle: PC capture->send +${meta.captureLag} ms, PC->iPad ${r(meta.net)} ms ` +
+      `(rtt ${r(state.clockRtt)}), decode ${r(meta.decode)} ms, wait for screen ${r(wait)} ms, draw ${r(drawMs)} ms`);
   }
 
   function redraw() {
@@ -913,6 +964,7 @@
         `rx      ${state.rates.rxFps.toFixed(1)} fps  ${state.rates.mbps.toFixed(1)} Mbit/s`,
         `draw    ${state.rates.drawFps.toFixed(1)} fps   rtt ${state.rtt.toFixed(1)} ms   display ${state.displayHz || '?'} Hz`,
         `timing  ${(() => { const t = perfSummary(state.perf); return `decode ${t.decodeMs}/${t.decodeMaxMs}  wait ${t.rafWaitMs}/${t.rafWaitMaxMs}  draw ${t.drawMs}/${t.drawMaxMs} ms (avg/max)`; })()}`,
+        `latency ${(() => { const t = perfSummary(state.perf); return `PC->iPad ${t.netMs}/${t.netMaxMs}  after idle ${t.idleFrames}x ${t.idleMs}/${t.idleMaxMs} ms (avg/max)`; })()}`,
         `decoder ${state.decoder ? state.decoder.state : 'none'} q=${state.decoder ? state.decoder.decodeQueueSize : 0} errors ${state.decoderErrors}`,
         `dropped ${state.stats.dropped}  coalesced ${state.stats.coalesced}  resyncs ${state.stats.resyncs}  reconnects ${state.stats.reconnects}`,
         `build   ${BUILD_ID}`,

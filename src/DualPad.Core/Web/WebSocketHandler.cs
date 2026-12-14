@@ -249,7 +249,8 @@ internal sealed class WebSocketHandler
                 case "ping":
                 {
                     var pid = root.TryGetProperty("id", out var idEl) ? idEl.Clone() : default;
-                    session.EnqueueControl(new { t = "pong", id = pid.ValueKind == JsonValueKind.Undefined ? (object?)null : pid }, urgent: true);
+                    // st: host clock, so the client can measure how long frames take to reach it.
+                    session.EnqueueControl(new { t = "pong", id = pid.ValueKind == JsonValueKind.Undefined ? (object?)null : pid, st = _hub.MonotonicMicros }, urgent: true);
                     break;
                 }
                 case "resync" when session.Attached:

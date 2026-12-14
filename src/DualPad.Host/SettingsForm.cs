@@ -37,6 +37,8 @@ internal sealed class SettingsForm : Form
     private readonly CheckBox _manageVirtual = Check(L.T("iPad가 연결된 동안에만 가상 모니터 사용", "Use the virtual monitor only while an iPad is connected"));
     private readonly NumericUpDown _offDelay = Number(0, 300);
     private readonly CheckBox _autoRes = Check(L.T("가상 모니터 해상도를 iPad에 자동으로 맞춤", "Match the virtual monitor's resolution to the iPad"));
+    private readonly CheckBox _keepAlive = Check(L.T("화면이 멈춰 있어도 계속 전송 (반응이 빠름, iPad 배터리 조금 더 씀)",
+        "Keep sending while the screen is still (faster response, slightly more iPad battery)"));
     private readonly CheckBox _input = Check(L.T("iPad 터치로 PC 조작", "Control the PC with iPad touch"));
     private readonly CheckBox _pen = Check(L.T("애플 펜슬을 펜으로 (필압·기울기)", "Use Apple Pencil as a pen (pressure, tilt)"));
     private readonly CheckBox _startup = Check(L.T("Windows 시작 시 자동 실행", "Start with Windows"));
@@ -99,7 +101,8 @@ internal sealed class SettingsForm : Form
             Row(L.T("화질 값 (낮을수록 선명)", "Quality value (lower = sharper)"), _quality),
             Row(L.T("비트레이트 상한 (Mbit/s)", "Bitrate cap (Mbit/s)"), _bitrate),
             Row(L.T("프레임레이트", "Frame rate"), _fps),
-            Row(L.T("코덱", "Codec"), _codec)));
+            Row(L.T("코덱", "Codec"), _codec),
+            Full(_keepAlive)));
         root.Controls.Add(Group(L.T("모니터", "Monitor"),
             Row(L.T("캡처할 모니터", "Monitor to capture"), _display),
             Full(_manageVirtual),
@@ -164,6 +167,7 @@ internal sealed class SettingsForm : Form
         _bitrate.Value = Math.Clamp(o.BitrateMbps, (int)_bitrate.Minimum, (int)_bitrate.Maximum);
         _fps.SelectedIndex = o.FrameRate >= 100 ? 1 : 0;
         _codec.SelectedIndex = Math.Max(0, Array.FindIndex(CodecItems, c => c.Key == o.Codec));
+        _keepAlive.Checked = o.KeepStreamAlive;
 
         _display.Items.Clear();
         _displayKeys.Clear();
@@ -207,7 +211,7 @@ internal sealed class SettingsForm : Form
     private void Apply()
     {
         var o = _options;
-        var before = (o.EffectiveQuality, o.EffectiveBitrateMbps, o.FrameRate, o.Codec, o.Display);
+        var before = (o.EffectiveQuality, o.EffectiveBitrateMbps, o.FrameRate, o.Codec, o.Display, o.KeepStreamAlive);
         var startupBefore = o.StartWithWindows;
         var languageBefore = o.Language;
 
@@ -219,6 +223,7 @@ internal sealed class SettingsForm : Form
         }
         o.FrameRate = FpsItems[_fps.SelectedIndex].Fps;
         o.Codec = CodecItems[_codec.SelectedIndex].Key;
+        o.KeepStreamAlive = _keepAlive.Checked;
         o.Display = _displayKeys[_display.SelectedIndex];
         o.ManageVirtualDisplay = _manageVirtual.Checked;
         o.VirtualDisplayOffDelaySeconds = (int)_offDelay.Value;
@@ -230,7 +235,7 @@ internal sealed class SettingsForm : Form
         o.Language = LanguageItems[_language.SelectedIndex].Key;
         o.Normalize();
 
-        var after = (o.EffectiveQuality, o.EffectiveBitrateMbps, o.FrameRate, o.Codec, o.Display);
+        var after = (o.EffectiveQuality, o.EffectiveBitrateMbps, o.FrameRate, o.Codec, o.Display, o.KeepStreamAlive);
         _applied(new SettingsApplied(before != after, before.FrameRate != after.FrameRate, startupBefore != o.StartWithWindows));
         _statusLabel.Text = L.T("적용했습니다. ", "Applied. ") + _status();
         // Told in the language just chosen, since that is the one the user reads.

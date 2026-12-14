@@ -45,14 +45,16 @@ public sealed class DdaGrabSource : ICaptureSource
 
     public IReadOnlyList<string> InputArgs(HostOptions o, bool probe)
     {
-        // dup_frames=0: only emit frames when the desktop changes (static desktop = ~0 bandwidth).
-        // The probe needs frames immediately even on a static desktop, so it duplicates.
+        // dup_frames=1 (KeepStreamAlive, the default): repeat frames on a still desktop, so the first change after
+        // it is not held back on the PC until a later frame. dup_frames=0 only emits frames when the desktop
+        // changes (static desktop = ~0 bandwidth). The probe needs frames immediately, so it always duplicates.
         return new[] { "-f", "lavfi", "-i", Graph(o, probe, Target(o).Output) };
     }
 
     private static string Graph(HostOptions o, bool probe, int outputIndex) =>
         string.Format(CultureInfo.InvariantCulture,
-            "ddagrab=output_idx={0}:framerate={1}:dup_frames={2}:draw_mouse=1", outputIndex, probe ? 30 : o.FrameRate, probe ? 1 : 0);
+            "ddagrab=output_idx={0}:framerate={1}:dup_frames={2}:draw_mouse=1", outputIndex, probe ? 30 : o.FrameRate,
+            probe || o.KeepStreamAlive ? 1 : 0);
 
     public IReadOnlyList<string> VideoArgs(HostOptions o, EncoderProfile profile, bool probe)
     {

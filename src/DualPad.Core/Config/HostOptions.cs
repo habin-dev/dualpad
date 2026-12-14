@@ -95,6 +95,14 @@ public sealed class HostOptions
     /// <summary>Keyframe interval in seconds.</summary>
     public double GopSeconds { get; set; } = 1.0;
 
+    /// <summary>
+    /// Keep sending frames while the screen does not change (ddagrab dup_frames=1). Without it, the first change
+    /// after a still screen was held back on the PC until the next frame came, which showed up as 0.5–2 s of lag
+    /// (measured on hevc_nvenc). Repeated frames encode to almost nothing; the cost is that the encoder and the
+    /// iPad's decoder never rest while an iPad is connected. On by default; Settings can turn it off.
+    /// </summary>
+    public bool KeepStreamAlive { get; set; } = true;
+
     /// <summary>Stop ffmpeg this many seconds after the last client disconnects.</summary>
     public int IdleStopSeconds { get; set; } = 30;
 

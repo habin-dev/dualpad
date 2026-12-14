@@ -20,6 +20,7 @@ public sealed class StreamHub
     private readonly List<ClientSession> _clients = new();
     private readonly List<FrameMessage> _gop = new();
     private readonly Stopwatch _clock = Stopwatch.StartNew();
+    private readonly CaptureLatency _latency = new();
     private readonly Queue<(long Ticks, int Bytes)> _recent = new();
     private long _gopBytes;
     private bool _gopValid;
@@ -82,12 +83,19 @@ public sealed class StreamHub
         _log.LogInformation("Stream generation {Gen}: {Codec} via {Encoder}", _generation, config.CodecString, encoderId);
     }
 
-    public void PublishFrame(bool key, ReadOnlySpan<byte> payload)
+    /// <summary>
+    /// Publishes one encoded frame. <paramref name="captureMs"/> is its ffmpeg timestamp (capture time on the
+    /// stream's own timeline): the delay from capture to here, relative to the fastest frame so far, goes into
+    /// the frame header and the latency summary.
+    /// </summary>
+    public void PublishFrame(bool key, ReadOnlySpan<byte> payload, uint? captureMs = null)
     {
         lock (_lock)
         {
             if (_config == null) return;
-            var msg = new FrameMessage(_generation, key, Protocol.BuildVideoMessage(_generation, key, MonotonicMicros, payload), Stopwatch.GetTimestamp());
+            var nowUs = MonotonicMicros;
+            var lag = _latency.Add(_generation, nowUs / 1000.0, captureMs);
+            var msg = new FrameMessage(_generation, key, Protocol.BuildVideoMessage(_generation, key, nowUs, payload, lag), Stopwatch.GetTimestamp());
             FramesIn++;
             BytesIn += payload.Length;
             LastFrameAt = DateTime.Now;
@@ -119,6 +127,12 @@ public sealed class StreamHub
             }
             foreach (var c in _clients) c.OfferFrame(msg);
         }
+    }
+
+    /// <summary>Capture-to-host latency since the last call, for the periodic log line; resets the window.</summary>
+    public string TakeLatencySummary()
+    {
+        lock (_lock) return _latency.TakeSummary();
     }
 
     /// <summary>Frames/s and bits/s over the last two seconds.</summary>
