@@ -183,7 +183,8 @@ jobs:
           set -euo pipefail
           ls -la dist/DualPadSetup.exe dist/DualPad.exe
           # SHA-256 for the notes (and this log), so users can check a download with Get-FileHash.
-          HASHES="$(cd dist && sha256sum DualPadSetup.exe DualPad.exe | awk '{printf "%s  %s\n", toupper($1), $2}')"
+          # (Git Bash on Windows marks binary mode with "*" before the name: drop it.)
+          HASHES="$(cd dist && sha256sum DualPadSetup.exe DualPad.exe | awk '{sub(/^\*/, "", $2); printf "%s  %s\n", toupper($1), $2}')"
           printf '%s\n' "$HASHES"
           HASH_BLOCK="$(printf '### SHA-256\n```\n%s\n```\n' "$HASHES")"
 
