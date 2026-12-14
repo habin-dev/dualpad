@@ -28,9 +28,28 @@
 1. **[DualPadSetup.exe 다운로드](https://github.com/habin-dev/dualpad/releases/latest/download/DualPadSetup.exe)**
    ([모든 버전](https://github.com/habin-dev/dualpad/releases))
 2. 실행하고 **다음**을 누릅니다 (관리자 확인 한 번).
-   SmartScreen이 "Windows의 PC 보호" 창을 띄우면 **추가 정보 → 실행**을 누르세요 ([코드 서명 준비 중](#코드-서명-정책-code-signing-policy)).
+   DualPad는 새 프로그램이고 아직 코드 서명이 없어서 Windows가 먼저 경고할 수 있습니다 ([아래 참고](#windows-경고가-뜰-때)).
    설치 전에 개인정보 안내와 설치 내용을 보여 주고, **새 버전 자동 확인**을 켤지 고를 수 있습니다.
 3. 설치 프로그램이 앱, 화면 인코더(ffmpeg), 가상 모니터 드라이버, 방화벽 허용까지 한 번에 설치합니다.
+
+### Windows 경고가 뜰 때
+
+DualPad는 아직 코드 서명이 없고([코드 서명 준비 중](#코드-서명-정책-code-signing-policy)), Windows는 다운로드된 횟수가 적은
+프로그램을 경고합니다. 새 오픈소스 프로젝트라면 흔히 겪는 일입니다.
+
+- **브라우저**: Edge가 "일반적으로 다운로드되지 않습니다"라고 하면 **⋯ → 유지 → 자세히 표시 → 그래도 계속**을 누르세요
+  (Chrome은 **유지**).
+- **SmartScreen**: "Windows의 PC 보호" 창이 뜨면 **추가 정보 → 실행**을 누르세요.
+
+받은 파일이 진짜인지 확인하려면 SHA-256 값을 [릴리스 설명](https://github.com/habin-dev/dualpad/releases/latest)의 값과
+비교하세요. PowerShell에서:
+
+```powershell
+Get-FileHash "$env:USERPROFILE\Downloads\DualPadSetup.exe"
+```
+
+모든 릴리스는 이 저장소의 소스로 [GitHub Actions](https://github.com/habin-dev/dualpad/actions)가 빌드하며,
+빌드 로그에도 같은 해시가 나옵니다.
 
 ## iPad 연결 (처음 한 번)
 

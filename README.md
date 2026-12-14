@@ -29,10 +29,29 @@
 1. **[Download DualPadSetup.exe](https://github.com/habin-dev/dualpad/releases/latest/download/DualPadSetup.exe)**
    ([all versions](https://github.com/habin-dev/dualpad/releases))
 2. Run it and click **Next** (one administrator prompt).
-   If SmartScreen shows "Windows protected your PC", click **More info → Run anyway** ([code signing is in preparation](#code-signing-policy)).
+   Windows may warn you first, because DualPad is new and not code-signed yet ([see below](#about-the-windows-warning)).
    Before installing, it shows the privacy notice and what will be installed, and lets you choose whether to
    **check for new versions automatically**.
 3. The installer sets up the app, the screen encoder (ffmpeg), the virtual display driver and the firewall rule in one go.
+
+### About the Windows warning
+
+DualPad is not code-signed yet ([code signing is in preparation](#code-signing-policy)), and Windows warns about
+programs it has not seen downloaded many times. That is expected for a new open-source project:
+
+- **Browser**: if Edge says the file "isn't commonly downloaded", click **⋯ → Keep → Show more → Keep anyway**
+  (in Chrome: **Keep**).
+- **SmartScreen**: if "Windows protected your PC" appears, click **More info → Run anyway**.
+
+To check that you have the real file, compare its SHA-256 with the one in the
+[release notes](https://github.com/habin-dev/dualpad/releases/latest). In PowerShell:
+
+```powershell
+Get-FileHash "$env:USERPROFILE\Downloads\DualPadSetup.exe"
+```
+
+Every release is built from this repository's source by [GitHub Actions](https://github.com/habin-dev/dualpad/actions),
+and the build log shows the same hashes.
 
 ## Connect the iPad (once)
 

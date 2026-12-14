@@ -182,12 +182,16 @@ jobs:
         run: |
           set -euo pipefail
           ls -la dist/DualPadSetup.exe dist/DualPad.exe
+          # SHA-256 for the notes (and this log), so users can check a download with Get-FileHash.
+          HASHES="$(cd dist && sha256sum DualPadSetup.exe DualPad.exe | awk '{printf "%s  %s\n", toupper($1), $2}')"
+          printf '%s\n' "$HASHES"
+          HASH_BLOCK="$(printf '### SHA-256\n```\n%s\n```\n' "$HASHES")"
 
           if [ "$GITHUB_REF_TYPE" = "tag" ]; then
             # Versioned release: what users download (releases/latest) and what the update check offers.
             TAG="$GITHUB_REF_NAME"
             SECTION="$(awk -v v="## [$VERSION]" 'index($0, v) == 1 {on=1; next} /^## \[/ {if (on) exit} on' CHANGELOG.md)"
-            NOTES="$(printf '%s\n\n### 설치 / Install\n**DualPadSetup.exe** 를 받아 실행하세요 (ffmpeg, 가상 모니터 드라이버, 방화벽 설정 포함).\n이미 설치했다면 같은 파일로 업데이트됩니다 (설정과 허용한 iPad는 그대로).\n\nDownload and run **DualPadSetup.exe** (includes ffmpeg, the virtual display driver and the firewall rule).\nIf DualPad is already installed, the same file updates it and keeps your settings and allowed iPads.\n\n`DualPad.exe` 는 수동 설치용 앱 단독 파일입니다. / `DualPad.exe` is the app alone, for manual installs.\n\n[개인정보 처리 방침 / Privacy policy](https://github.com/habin-dev/dualpad/blob/main/PRIVACY.md) · [Code signing policy](https://github.com/habin-dev/dualpad#code-signing-policy)\n' "$SECTION")"
+            NOTES="$(printf '%s\n\n### 설치 / Install\n**DualPadSetup.exe** 를 받아 실행하세요 (ffmpeg, 가상 모니터 드라이버, 방화벽 설정 포함).\n이미 설치했다면 같은 파일로 업데이트됩니다 (설정과 허용한 iPad는 그대로).\n\nDownload and run **DualPadSetup.exe** (includes ffmpeg, the virtual display driver and the firewall rule).\nIf DualPad is already installed, the same file updates it and keeps your settings and allowed iPads.\n\n`DualPad.exe` 는 수동 설치용 앱 단독 파일입니다. / `DualPad.exe` is the app alone, for manual installs.\n\n[개인정보 처리 방침 / Privacy policy](https://github.com/habin-dev/dualpad/blob/main/PRIVACY.md) · [Code signing policy](https://github.com/habin-dev/dualpad#code-signing-policy)\n\n%s\n' "$SECTION" "$HASH_BLOCK")"
             FILES=(dist/DualPadSetup.exe dist/DualPad.exe)
             if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
               gh release upload "$TAG" "${FILES[@]}" --repo "$REPO" --clobber
@@ -211,8 +215,8 @@ jobs:
             TAG=dev; TITLE="개발 중 버전 ($GITHUB_REF_NAME, $VERSION, 테스트용)"
           fi
           FIRST_LINE="$(printf '%s\n' "$COMMIT_MSG" | head -n 1)"
-          NOTES="$(printf '테스트용 빌드입니다. 일반 사용은 Releases의 최신 버전(vX.Y.Z)을 받으세요.\n\n버전: %s\n빌드: %s\n커밋: %s (%s)\n%s\n' \
-            "$VERSION" "$(date -u '+%Y-%m-%d %H:%M UTC')" "${GITHUB_SHA:0:7}" "$GITHUB_REF_NAME" "$FIRST_LINE")"
+          NOTES="$(printf '테스트용 빌드입니다. 일반 사용은 Releases의 최신 버전(vX.Y.Z)을 받으세요.\n\n버전: %s\n빌드: %s\n커밋: %s (%s)\n%s\n\n%s\n' \
+            "$VERSION" "$(date -u '+%Y-%m-%d %H:%M UTC')" "${GITHUB_SHA:0:7}" "$GITHUB_REF_NAME" "$FIRST_LINE" "$HASH_BLOCK")"
           FILES=(dist/DualPadSetup.exe dist/DualPad.exe scripts/*.ps1)
           for png in settings pairing connect connected settings-en pairing-en connect-en connected-en; do
             [ -f "$png.png" ] && FILES+=("$png.png")
