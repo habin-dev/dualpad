@@ -198,3 +198,35 @@ public class StreamingTests
         Assert.True(hub.AllClientsSupport(VideoCodec.H264));
     }
 }
+
+public class CaptureLatencyTests
+{
+    [Fact]
+    public void LagIsRelativeToTheFastestFrameAndIdleFramesAreCounted()
+    {
+        var l = new CaptureLatency();
+        Assert.Equal((ushort)0, l.Add(1, nowMs: 1000, captureMs: 0));     // first frame sets the offset
+        Assert.Equal((ushort)5, l.Add(1, nowMs: 1021, captureMs: 16));    // 5 ms slower than the first
+        Assert.Equal((ushort)0, l.Add(1, nowMs: 1030, captureMs: 32));    // faster: becomes the new reference
+        Assert.Equal((ushort)40, l.Add(1, nowMs: 2070, captureMs: 1032)); // after a 1 s gap: idle frame, 40 ms late
+        Assert.Equal((ushort)0, l.Add(1, nowMs: 2080, captureMs: null));  // unknown capture time
+        Assert.Equal("capture→host +11/40 ms (avg/max), after idle 1: +40/40 ms", l.TakeSummary());
+        Assert.Equal("capture→host -", l.TakeSummary());
+    }
+
+    [Fact]
+    public void NewGenerationResetsTheReference()
+    {
+        var l = new CaptureLatency();
+        l.Add(1, 1000, 0);
+        Assert.Equal((ushort)0, l.Add(2, 5000, 100)); // new ffmpeg run: new timeline
+    }
+
+    [Fact]
+    public void VideoHeaderCarriesTheLag()
+    {
+        var b = Protocol.BuildVideoMessage(3, true, 1234.5, new byte[] { 9 }, captureLagMs: 300);
+        Assert.Equal(300, System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(b.AsSpan(2)));
+        Assert.Equal(9, b[Protocol.HeaderSize]);
+    }
+}

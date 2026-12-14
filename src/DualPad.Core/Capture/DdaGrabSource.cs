@@ -52,7 +52,8 @@ public sealed class DdaGrabSource : ICaptureSource
 
     private static string Graph(HostOptions o, bool probe, int outputIndex) =>
         string.Format(CultureInfo.InvariantCulture,
-            "ddagrab=output_idx={0}:framerate={1}:dup_frames={2}:draw_mouse=1", outputIndex, probe ? 30 : o.FrameRate, probe ? 1 : 0);
+            "ddagrab=output_idx={0}:framerate={1}:dup_frames={2}:draw_mouse=1", outputIndex, probe ? 30 : o.FrameRate,
+            probe || o.KeepStreamAlive ? 1 : 0);
 
     public IReadOnlyList<string> VideoArgs(HostOptions o, EncoderProfile profile, bool probe)
     {

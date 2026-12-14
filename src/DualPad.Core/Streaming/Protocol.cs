@@ -9,12 +9,14 @@ namespace DualPad.Core.Streaming;
 /// Binary host -> client, one encoded frame per message, 16-byte little-endian header:
 ///   [0]    u8   type      1 = video frame
 ///   [1]    u8   flags     bit0 = keyframe
-///   [2..3] u16  reserved
+///   [2..3] u16  capture lag in ms: how much longer than the fastest frame of this stream this one took from
+///               capture (ffmpeg timestamp) to the host (encode + pipe); 0 when unknown. For latency diagnostics.
 ///   [4..7] u32  generation (matches the "config" message; frames of an older generation must be ignored)
 ///   [8..15] f64 timestamp in microseconds (host monotonic clock)
 ///   [16..]      length-prefixed NAL units (WebCodecs "avc"/"hevc" format, decoder configured with description)
 ///
-/// Text messages are JSON objects with a "t" field. Host -> client: welcome, config, pong, notice.
+/// Text messages are JSON objects with a "t" field. Host -> client: welcome, config, pong (with "st", the host
+/// clock in microseconds, so the client can line up its clock), notice.
 /// Client -> host: hello, ping, resync, stats, log.
 /// </summary>
 public static class Protocol
@@ -30,11 +32,13 @@ public static class Protocol
         DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
     };
 
-    public static byte[] BuildVideoMessage(uint generation, bool key, double timestampUs, ReadOnlySpan<byte> payload)
+    public static byte[] BuildVideoMessage(uint generation, bool key, double timestampUs, ReadOnlySpan<byte> payload,
+        ushort captureLagMs = 0)
     {
         var buf = new byte[HeaderSize + payload.Length];
         buf[0] = TypeVideo;
         buf[1] = key ? FlagKey : (byte)0;
+        BinaryPrimitives.WriteUInt16LittleEndian(buf.AsSpan(2), captureLagMs);
         BinaryPrimitives.WriteUInt32LittleEndian(buf.AsSpan(4), generation);
         BinaryPrimitives.WriteDoubleLittleEndian(buf.AsSpan(8), timestampUs);
         payload.CopyTo(buf.AsSpan(HeaderSize));

@@ -78,6 +78,15 @@ public class CommandTests
     }
 
     [Fact]
+    public void KeepStreamAliveRepeatsFrames()
+    {
+        var src = new DdaGrabSource();
+        var o = new HostOptions { OutputIndex = 0, FrameRate = 60, KeepStreamAlive = true }.Normalize();
+        var run = FfmpegCommand.Build(src, src.Candidates(VideoCodec.Hevc)[0], o, probe: false);
+        Assert.Contains("ddagrab=output_idx=0:framerate=60:dup_frames=1:draw_mouse=1", run);
+    }
+
+    [Fact]
     public void TimedKeyframesDoNotBurstAfterIdle()
     {
         // n_forced*gop would force every frame after the screen sat still (dup_frames=0 sends nothing meanwhile);

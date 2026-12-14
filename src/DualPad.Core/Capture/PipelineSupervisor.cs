@@ -322,8 +322,8 @@ public sealed class PipelineSupervisor
                 {
                     lastSummary = Stopwatch.GetTimestamp();
                     var (fps, bps) = _hub.Rates();
-                    _log.LogInformation("Streaming {Id}: {Frames} frames total, {Fps:0.#} fps, {Mbps:0.0} Mbit/s, {Clients} client(s)",
-                        profile.Id, f, fps, bps / 1e6, clients);
+                    _log.LogInformation("Streaming {Id}: {Frames} frames total, {Fps:0.#} fps, {Mbps:0.0} Mbit/s, {Clients} client(s); {Latency}",
+                        profile.Id, f, fps, bps / 1e6, clients, _hub.TakeLatencySummary());
                 }
             }
         });
@@ -345,7 +345,7 @@ public sealed class PipelineSupervisor
                 }
                 if (ev.Frame is { } frame)
                 {
-                    _hub.PublishFrame(frame.IsKeyframe, frame.Data);
+                    _hub.PublishFrame(frame.IsKeyframe, frame.Data, frame.TimestampMs);
                     if (Interlocked.Increment(ref frames) == 1 && _captureBlockedCount > 0)
                     {
                         _log.LogInformation("Capture available again after {N} blocked attempt(s)", _captureBlockedCount);
